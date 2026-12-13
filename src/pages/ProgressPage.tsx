@@ -98,7 +98,7 @@ export function ProgressPage({
           <button
             type="button"
             onClick={onOpenLookahead}
-            className="t-btn-primary px-3.5 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            className="t-btn-primary px-4 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
             Start Practice
           </button>
@@ -130,7 +130,11 @@ export function ProgressPage({
           <div className="fx-stat">
             <Target className="fx-stat-ico" aria-hidden="true" />
             <div className="fx-stat-val t-text">
-              {accuracy === null ? '—' : <AnimNum value={accuracy} suffix="%" />}
+              {accuracy === null ? (
+                <span className="text-base sm:text-lg font-bold tracking-normal t-muted">No data</span>
+              ) : (
+                <AnimNum value={accuracy} suffix="%" />
+              )}
             </div>
             <div className="fx-stat-lbl t-muted">
               {attempts > 0 ? `Accuracy · ${correct}/${attempts}` : 'Accuracy'}
@@ -147,9 +151,15 @@ export function ProgressPage({
           <div className="fx-stat">
             <Timer className="fx-stat-ico" aria-hidden="true" />
             <div className="fx-stat-val t-text">
-              {avgSec ? <AnimNum value={Number(avgSec)} decimals={2} suffix="s" /> : '—'}
+              {avgSec ? (
+                <AnimNum value={Number(avgSec)} decimals={2} suffix="s" />
+              ) : (
+                <span className="text-base sm:text-lg font-bold tracking-normal t-muted">Untimed</span>
+              )}
             </div>
-            <div className="fx-stat-lbl t-muted">{bestSec ? `Avg · best ${bestSec}s` : 'Avg solve time'}</div>
+            <div className="fx-stat-lbl t-muted">
+              {bestSec ? `Avg · best ${bestSec}s` : 'Avg solve time'}
+            </div>
           </div>
         </div>
       </section>
@@ -171,7 +181,7 @@ export function ProgressPage({
             type="button"
             onClick={() => (onPracticeSlot ? onPracticeSlot(slot) : onOpenLookahead())}
             title={`Drill ${slot} slot`}
-            className="t-card t-card-interactive pr-slot-btn"
+            className="t-card t-card-interactive pr-slot-btn min-h-[44px]"
           >
             <div className="pr-slot-top">
               <span className="text-xs font-semibold t-text whitespace-nowrap">{slot}</span>
@@ -201,18 +211,18 @@ export function ProgressPage({
                 type="button"
                 onClick={() => onOpenCase(c.case)}
                 aria-label={`F2L ${c.case}, ${done} of 4 slots mastered`}
-                className={`fx-cell p-2.5 text-left transition-colors cursor-pointer ${
+                className={`fx-cell p-2.5 min-h-[48px] text-left transition-colors cursor-pointer ${
                   full ? 't-btn-accent-soft' : 't-well-btn'
                 }`}
-                style={{borderRadius: 'var(--t-radius-well)', animationDelay: `${Math.min(idx, 40) * 12}ms`}}
+                style={{borderRadius: 'var(--t-radius-well)', animationDelay: `${Math.min(idx, 12) * 8}ms`}}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-bold font-mono tabular-nums">F2L-{c.case}</span>
                   <span className="text-[11px] font-mono tabular-nums t-muted">{done}/4</span>
                 </div>
                 <div className="pr-pips" aria-hidden="true">
-                  {flags.map((on, idx) => (
-                    <span key={SLOT_SHORT_LABELS[SLOTS[idx]]} className={`pr-pip${on ? ' on' : ''}`} />
+                  {flags.map((on, slotIdx) => (
+                    <span key={SLOT_SHORT_LABELS[SLOTS[slotIdx]]} className={`pr-pip${on ? ' on' : ''}`} />
                   ))}
                 </div>
               </button>
@@ -221,7 +231,7 @@ export function ProgressPage({
         </div>
       </section>
 
-      {timedRows.length > 0 && (
+      {timedRows.length > 0 ? (
         <section className="t-card p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
@@ -231,7 +241,7 @@ export function ProgressPage({
             <button
               type="button"
               onClick={() => onPracticeCases(timedRows.slice(0, 8).map(x => x.caseNo))}
-              className="t-btn-primary px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="t-btn-primary px-4 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               Practice Weak Cases
             </button>
@@ -245,7 +255,7 @@ export function ProgressPage({
                   key={row.caseNo}
                   type="button"
                   onClick={() => onOpenCase(row.caseNo)}
-                  className="w-full text-left t-well p-3 space-y-1.5 hover:opacity-85 transition-opacity cursor-pointer"
+                  className="w-full text-left t-well p-3 min-h-[48px] space-y-1.5 hover:opacity-85 transition-opacity cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-3 text-xs">
                     <span className="font-mono font-bold t-text tabular-nums">
@@ -260,6 +270,27 @@ export function ProgressPage({
               );
             })}
           </div>
+        </section>
+      ) : (
+        <section className="t-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="w-10 h-10 rounded-full t-well inline-flex items-center justify-center shrink-0 t-muted">
+              <Timer className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold t-text">Slowest cases</h2>
+              <p className="text-xs t-muted leading-relaxed">
+                Turn on Attempt Timer in Practice to benchmark solve speed and spot your slowest F2L cases.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenLookahead}
+            className="t-btn-secondary px-4 min-h-[44px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Go to Practice
+          </button>
         </section>
       )}
     </div>

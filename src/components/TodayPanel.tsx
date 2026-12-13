@@ -66,7 +66,7 @@ export function TodayPanel({state, onReview, onOpenCase}: TodayPanelProps) {
                 <div className="fx-spark-track">
                   <div
                     className={`fx-spark-bar${i === 6 ? ' is-today' : ''}`}
-                    style={{height: `${d.count ? Math.max(10, (d.count / weekMax) * 100) : 0}%`, animationDelay: `${i * 45}ms`}}
+                    style={{height: `${d.count ? Math.max(10, (d.count / weekMax) * 100) : 0}%`, animationDelay: `${i * 20}ms`}}
                     title={`${d.count} reps`}
                   />
                 </div>
@@ -91,7 +91,7 @@ export function TodayPanel({state, onReview, onOpenCase}: TodayPanelProps) {
           <button
             type="button"
             onClick={() => onReview(review.map(r => r.caseNo))}
-            className="t-btn-primary fx-shine inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold whitespace-nowrap cursor-pointer"
+            className="t-btn-primary fx-shine inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
             <Zap className="w-3.5 h-3.5" aria-hidden="true" />
             Review {review.length}
@@ -107,7 +107,7 @@ export function TodayPanel({state, onReview, onOpenCase}: TodayPanelProps) {
                 type="button"
                 onClick={() => onOpenCase(r.caseNo)}
                 className="t-well fx-review-chip cursor-pointer"
-                style={{animationDelay: `${120 + i * 50}ms`}}
+                style={{animationDelay: `${30 + i * 25}ms`}}
                 title={`Open F2L-${r.caseNo}`}
               >
                 <CaseThumbnail

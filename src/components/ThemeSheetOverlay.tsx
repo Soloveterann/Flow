@@ -63,7 +63,7 @@ export function ThemeSheetOverlay({
         <div className="ios-sheet-handle" aria-hidden="true" />
         <div className="theme-sheet-hdr">
           <h2 className="ios-sheet-title">Appearance</h2>
-          <button type="button" onClick={() => setOpen(false)} className="theme-sheet-done t-btn-primary">
+          <button type="button" onClick={() => setOpen(false)} className="theme-sheet-done t-btn-primary min-h-[44px] px-4">
             Done
           </button>
         </div>
@@ -76,8 +76,9 @@ export function ThemeSheetOverlay({
                 <button
                   key={mode}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onSelectColorMode(mode)}
-                  className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold cursor-pointer ${
+                  className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] py-2 text-xs font-semibold cursor-pointer ${
                     active ? 't-btn-accent-soft' : ''
                   }`}
                   style={{
@@ -117,8 +118,9 @@ export function ThemeSheetOverlay({
                   <button
                     key={preset.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => onChangeGlassLevel(preset.value)}
-                    className={`py-1.5 text-xs font-semibold cursor-pointer ${
+                    className={`min-h-[44px] py-1.5 text-xs font-semibold cursor-pointer ${
                       active ? 't-btn-accent-soft' : 't-well-btn'
                     }`}
                     style={{
@@ -152,7 +154,7 @@ export function ThemeSheetOverlay({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onSelectTheme(item.id)}
-                      className={`flex items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs cursor-pointer ${
+                      className={`flex items-center justify-between gap-2 px-3 min-h-[44px] py-2.5 text-left text-xs cursor-pointer ${
                         active ? 't-btn-accent-soft font-semibold' : 't-well-btn'
                       }`}
                       style={{

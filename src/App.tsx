@@ -224,7 +224,7 @@ export function App() {
                     role="tab"
                     aria-selected={(state.learnTab || 'library') === 'library'}
                     onClick={() => setLearnTab('library')}
-                    className={`px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       (state.learnTab || 'library') === 'library' ? 't-btn-accent-soft' : 't-well-btn bg-transparent'
                     }`}
                     style={{borderRadius: 'var(--t-radius-btn)'}}
@@ -236,7 +236,7 @@ export function App() {
                     role="tab"
                     aria-selected={state.learnTab === 'guide'}
                     onClick={() => setLearnTab('guide')}
-                    className={`px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       state.learnTab === 'guide' ? 't-btn-accent-soft' : 't-well-btn bg-transparent'
                     }`}
                     style={{borderRadius: 'var(--t-radius-btn)'}}

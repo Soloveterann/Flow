@@ -1,9 +1,10 @@
 import {useEffect, useRef, useState} from 'react';
-import {Check, Moon, Palette, Settings, Sun} from 'lucide-react';
-import {GLASS_PRESETS, getGlassLabel, getThemeDefinition, isSolidTheme, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
+import {Moon, Palette, Settings, Sun} from 'lucide-react';
+import {getGlassLabel, getThemeDefinition, isSolidTheme} from '../data/themes';
 import {F2L_THEME_SHEET_EVENT, useF2LPWA} from '../hooks/usePwa';
 import type {ColorMode, PageId, ThemeId} from '../types';
 import {BrandLogo} from './BrandLogo';
+import {DesktopThemeMenu} from './DesktopThemeMenu';
 
 export interface NavItem {
   id: 'home' | 'learn' | 'practice' | 'lookahead' | 'progress';
@@ -27,7 +28,7 @@ export function PwaHeaderInstallButton() {
       type="button"
       onClick={triggerInstall}
       aria-label={isIOS ? 'Install F2L Flow on iPhone' : 'Install F2L Flow app'}
-      className="pwa-hdr-btn t-btn-accent-soft"
+      className="pwa-hdr-btn t-btn-accent-soft min-h-[44px]"
     >
       <svg
         viewBox="0 0 24 24"
@@ -87,8 +88,7 @@ export function Header({
 
   const themeDef = getThemeDefinition(theme);
   const palette = themeDef.palettes[colorMode];
-  const solid = isSolidTheme(theme);
-  const glassLevel = solid ? 0 : rawGlassLevel;
+  const glassLevel = isSolidTheme(theme) ? 0 : rawGlassLevel;
   const glassLabel = getGlassLabel(glassLevel);
 
   useEffect(() => {
@@ -116,7 +116,7 @@ export function Header({
           type="button"
           onClick={() => onNavigate('home')}
           aria-label="F2L Flow Home"
-          className="inline-flex items-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="inline-flex items-center min-h-[44px] shrink-0 cursor-pointer rounded-md"
         >
           <BrandLogo variant="nav" />
         </button>
@@ -129,14 +129,16 @@ export function Header({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className="relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-current={active ? 'page' : undefined}
+                className="relative min-h-[44px] inline-flex items-center px-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 style={{color: active ? 'var(--t-nav-text)' : 'var(--t-nav-muted)'}}
               >
                 {item.label}
                 {active && (
                   <span
-                    className="absolute inset-x-0 -bottom-[17px] h-0.5"
+                    className="absolute inset-x-0 bottom-0 h-0.5"
                     style={{backgroundColor: 'var(--t-accent)'}}
+                    aria-hidden="true"
                   />
                 )}
               </button>
@@ -150,9 +152,9 @@ export function Header({
             onClick={onToggleColorMode}
             aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={colorMode === 'dark' ? 'Switch to Light mode' : 'Switch to Dark mode'}
-            className="t-btn-secondary w-9 h-9 inline-flex items-center justify-center shrink-0 cursor-pointer"
+            className="t-btn-secondary w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center shrink-0 cursor-pointer"
           >
-            {colorMode === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {colorMode === 'dark' ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
           </button>
 
           <div className="relative" ref={menuWrapRef}>
@@ -170,154 +172,27 @@ export function Header({
               aria-haspopup="menu"
               aria-label={`Theme: ${themeDef.name} (${colorMode}, ${glassLabel}). Switch visual theme`}
               title={`Theme: ${themeDef.name}`}
-              className="t-btn-secondary inline-flex items-center gap-1.5 px-2.5 h-9 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+              className="t-btn-secondary inline-flex items-center gap-1.5 px-2.5 h-11 min-w-[44px] min-h-[44px] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span
                 className="w-3 h-3 rounded-full border border-black/20 shrink-0"
                 style={{backgroundColor: palette.accent}}
+                aria-hidden="true"
               />
-              <Palette className="w-3.5 h-3.5 opacity-80" />
+              <Palette className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
               <span className="hidden sm:inline max-w-[110px] truncate">{themeDef.name}</span>
             </button>
 
             {menuOpen && (
-              <div
-                role="menu"
-                aria-label="Choose visual theme, mode, and Liquid Glass"
-                className="t-card-solid theme-menu-desktop absolute right-0 mt-2 p-2.5 z-50 space-y-2 shadow-xl"
-              >
-                <div className="t-well p-1 grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onSelectColorMode('light')}
-                    className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      colorMode === 'light' ? 't-btn-accent-soft' : ''
-                    }`}
-                    style={{
-                      borderRadius: 'var(--t-radius-btn)',
-                      color: colorMode === 'light' ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)',
-                    }}
-                  >
-                    <Sun className="w-3.5 h-3.5" />
-                    Light
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSelectColorMode('dark')}
-                    className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      colorMode === 'dark' ? 't-btn-accent-soft' : ''
-                    }`}
-                    style={{
-                      borderRadius: 'var(--t-radius-btn)',
-                      color: colorMode === 'dark' ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)',
-                    }}
-                  >
-                    <Moon className="w-3.5 h-3.5" />
-                    Dark
-                  </button>
-                </div>
-
-                <div
-                  className={`t-well p-2.5 space-y-2 ${solid ? 'opacity-50 pointer-events-none' : ''}`}
-                  aria-disabled={solid}
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold t-text">Liquid Glass</span>
-                    <span className="font-mono tabular-nums t-muted">
-                      {solid ? 'Solid in this theme' : `${glassLabel} · ${glassLevel}%`}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={glassLevel}
-                    onChange={ev => onChangeGlassLevel(Number(ev.target.value))}
-                    aria-label="Liquid Glass transparency"
-                    className="t-glass-slider w-full block"
-                  />
-                  <div className="grid grid-cols-4 gap-1">
-                    {GLASS_PRESETS.map(preset => {
-                      const active =
-                        (preset.value === 0 && glassLevel === 0) ||
-                        (preset.value > 0 && glassLevel > 0 && glassLabel === preset.label);
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => onChangeGlassLevel(preset.value)}
-                          className={`py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                            active ? 't-btn-accent-soft' : 't-well-btn'
-                          }`}
-                          style={{
-                            borderRadius: 'var(--t-radius-btn)',
-                            color: active ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)',
-                          }}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {[
-                  {label: 'New 10', items: NEW_THEMES},
-                  {label: 'Original 12', items: ORIGINAL_THEMES},
-                ].map(section => (
-                  <div key={section.label} className="pt-1.5 border-t t-divider space-y-1.5">
-                    <div className="px-1 flex items-center justify-between text-[11px] font-semibold t-muted">
-                      <span>{section.label}</span>
-                      <span className="font-mono tabular-nums opacity-75">{section.items.length}</span>
-                    </div>
-                    <div className="theme-grid-2">
-                      {section.items.map(item => {
-                        const selected = item.id === theme;
-                        const pal = item.palettes[colorMode];
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={selected}
-                            onClick={() => {
-                              onSelectTheme(item.id);
-                              setMenuOpen(false);
-                            }}
-                            className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
-                              selected ? 't-btn-accent-soft font-semibold' : 't-well-btn bg-transparent'
-                            }`}
-                            style={{
-                              borderRadius: 'var(--t-radius-btn)',
-                              color: selected ? 'var(--t-accent-soft-text)' : 'var(--t-text)',
-                            }}
-                          >
-                            <span className="flex items-center gap-2.5 min-w-0">
-                              <span className="flex items-center -space-x-1 shrink-0">
-                                <span
-                                  className="w-3.5 h-3.5 rounded-full border border-black/25"
-                                  style={{backgroundColor: pal.canvas}}
-                                />
-                                <span
-                                  className="w-3.5 h-3.5 rounded-full border border-black/25"
-                                  style={{backgroundColor: pal.surface}}
-                                />
-                                <span
-                                  className="w-3.5 h-3.5 rounded-full border border-black/25"
-                                  style={{backgroundColor: pal.accent}}
-                                />
-                              </span>
-                              <span className="truncate">{item.name}</span>
-                            </span>
-                            {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <DesktopThemeMenu
+                theme={theme}
+                colorMode={colorMode}
+                glassLevel={rawGlassLevel}
+                onSelectTheme={onSelectTheme}
+                onSelectColorMode={onSelectColorMode}
+                onChangeGlassLevel={onChangeGlassLevel}
+                onClose={() => setMenuOpen(false)}
+              />
             )}
           </div>
 
@@ -327,13 +202,14 @@ export function Header({
             type="button"
             onClick={() => onNavigate('settings')}
             aria-label="Settings"
+            aria-current={currentPage === 'settings' ? 'page' : undefined}
             title="Settings"
-            className={`inline-flex items-center gap-1.5 px-3 h-9 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 h-11 min-w-[44px] min-h-[44px] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
               currentPage === 'settings' ? 't-btn-primary' : 't-btn-secondary'
             }`}
           >
-            <Settings className="w-3.5 h-3.5" />
-            <span>Settings</span>
+            <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Settings</span>
           </button>
         </div>
       </div>

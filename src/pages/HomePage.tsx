@@ -144,19 +144,19 @@ export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQui
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={isActive ? onResumePractice : onQuickStart}
-              className="t-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold whitespace-nowrap cursor-pointer"
+              className="t-btn-primary inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-semibold whitespace-nowrap cursor-pointer"
             >
               <span>{isActive ? 'Resume Practice' : 'Quick Start'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onNavigate('practice')}
-              className="t-btn-secondary px-4 py-2.5 text-sm font-medium whitespace-nowrap cursor-pointer"
+              className="t-btn-secondary px-4 min-h-[44px] text-sm font-medium whitespace-nowrap cursor-pointer"
             >
               Browse Drills
             </button>
@@ -170,14 +170,14 @@ export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQui
             key={card.page}
             type="button"
             onClick={() => onNavigate(card.page)}
-            className="t-card t-card-interactive fx-feature text-left p-5 cursor-pointer"
+            className="t-card t-card-interactive fx-feature text-left p-5 min-h-[44px] cursor-pointer"
           >
             <span className="fx-feature-icon" aria-hidden="true">
               {card.icon}
             </span>
             <span className="min-w-0 flex-1">
               <h3 className="text-base font-semibold t-text">{card.title}</h3>
-              <p className="text-sm t-muted mt-0.5">{card.desc}</p>
+              <p className="text-sm t-muted mt-0.5 leading-snug">{card.desc}</p>
             </span>
             <ArrowRight className="fx-feature-arrow w-4 h-4 t-muted" aria-hidden="true" />
           </button>

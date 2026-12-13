@@ -1,10 +1,11 @@
 import {useMemo, useState} from 'react';
-import {Check, ChevronDown, Play, Search, SlidersHorizontal, X} from 'lucide-react';
+import {Play, SearchX} from 'lucide-react';
 import {F2L_CASES} from '../data/cases';
-import {GROUP_SHORT_LABELS, makeSlotKey, SLOTS} from '../data/slots';
+import {makeSlotKey} from '../data/slots';
 import {isRotationless} from '../domain/cube';
 import type {AppState, LearnSortId, LearnStatus, SlotName} from '../types';
-import {CaseThumbnail} from '../components/CaseThumbnail';
+import {LearnCaseCard} from '../components/learn/LearnCaseCard';
+import {LearnFiltersToolbar, type StatusFilterId} from '../components/learn/LearnFiltersToolbar';
 
 export interface LearnListPageProps {
   state: AppState;
@@ -14,8 +15,6 @@ export interface LearnListPageProps {
   onChangeSearch: (search: string) => void;
   onChangeSort: (sort: LearnSortId) => void;
 }
-
-type StatusFilterId = 'all' | LearnStatus;
 
 export function LearnListPage({
   state,
@@ -105,136 +104,6 @@ export function LearnListPage({
     state.learnSearch || state.learnGroup !== 'All groups' || statusFilter !== 'all' || rotationlessOnly,
   );
 
-  const shortSlotLabel = (sName: SlotName) =>
-    sName.replace('Front ', 'F').replace('Back ', 'B').replace('Right', 'R').replace('Left', 'L');
-
-  const renderSlotSelector = (extraClass = '') => (
-    <div role="group" aria-label="Preview slot" className={`t-well ll-slot-seg ${extraClass}`}>
-      {SLOTS.map(sName => {
-        const active = slot === sName;
-        return (
-          <button
-            key={sName}
-            type="button"
-            onClick={() => setSlot(sName)}
-            aria-pressed={active}
-            title={`Preview ${sName} slot`}
-            className={`ll-slot-btn ${active ? 'is-on' : ''}`}
-          >
-            {shortSlotLabel(sName)}
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const renderCard = (c: (typeof F2L_CASES)[number]) => {
-    const st = getStatus(c.case);
-    const isLearned = st === 'Learned';
-    const isLearning = st === 'Learning';
-    const masteredCount = SLOTS.filter(sName => !!state.practice.mastered[makeSlotKey(c.case, sName)]).length;
-    const slotInfo = c.slots[slot];
-    const alg = state.preferred[makeSlotKey(c.case, slot)] || slotInfo.algorithm;
-
-    if (compact) {
-      return (
-        <button
-          key={c.case}
-          type="button"
-          onClick={() => onSelectCase(c.case, slot)}
-          className="t-card t-card-interactive group ll-card ll-card-compact"
-          style={isLearned ? {borderColor: 'var(--t-accent)'} : undefined}
-        >
-          <div className="ll-card-top">
-            <span className="ll-card-num t-text">F2L-{c.case}</span>
-            {isLearned ? (
-              <span className="ll-dot-learned" title="Learned">
-                <Check className="w-2.5 h-2.5" aria-hidden="true" />
-              </span>
-            ) : isLearning ? (
-              <span className="ll-dot-learning" title="Learning" />
-            ) : (
-              <span className="ll-card-mastery t-muted">{masteredCount}/4</span>
-            )}
-          </div>
-          <div className="ll-thumb-wrap">
-            <CaseThumbnail
-              caseNo={c.case}
-              setup={slotInfo.setup}
-              slot={slot}
-              crossColor={state.crossColor}
-              maskingMode={state.maskingMode}
-              className="w-14 h-14 transition-transform duration-200 group-hover:scale-105"
-            />
-          </div>
-          <div className="h-1 rounded-full t-progress-track overflow-hidden w-full">
-            <div
-              className="h-full rounded-full t-progress-fill transition-all"
-              style={{width: `${masteredCount * 25}%`}}
-            />
-          </div>
-        </button>
-      );
-    }
-
-    return (
-      <button
-        key={c.case}
-        type="button"
-        onClick={() => onSelectCase(c.case, slot)}
-        className="t-card t-card-interactive group ll-card"
-        style={isLearned ? {borderColor: 'var(--t-accent)'} : undefined}
-      >
-        <div className="ll-card-top">
-          <span className="ll-card-num t-text">F2L-{c.case}</span>
-          {isLearned ? (
-            <span className="ll-badge-learned">
-              <Check className="w-2.5 h-2.5" aria-hidden="true" />
-              Learned
-            </span>
-          ) : isLearning ? (
-            <span className="ll-badge-learning">
-              <span className="ll-dot-learning" />
-              Learning
-            </span>
-          ) : (
-            <span className="ll-card-mastery t-muted">{masteredCount}/4</span>
-          )}
-        </div>
-        <div className="ll-thumb-wrap">
-          <CaseThumbnail
-            caseNo={c.case}
-            setup={slotInfo.setup}
-            slot={slot}
-            crossColor={state.crossColor}
-            maskingMode={state.maskingMode}
-            className="w-16 h-16 sm:w-20 sm:h-20 transition-transform duration-200 group-hover:scale-105"
-          />
-        </div>
-        <div className="ll-card-foot">
-          <span className="ll-card-group t-muted">{GROUP_SHORT_LABELS[c.group] || c.group}</span>
-          <div className="ll-card-alg-row">
-            <span className="ll-card-alg t-text">{alg}</span>
-            {isLearned && <span className="ll-card-mastery t-muted shrink-0">{masteredCount}/4</span>}
-          </div>
-          <div className="h-1 rounded-full t-progress-track overflow-hidden">
-            <div
-              className="h-full rounded-full t-progress-fill transition-all"
-              style={{width: `${masteredCount * 25}%`}}
-            />
-          </div>
-        </div>
-      </button>
-    );
-  };
-
-  const statusTabs: Array<{id: StatusFilterId; label: string; count: number}> = [
-    {id: 'all', label: 'All', count: statusCounts.all},
-    {id: 'Not Learned', label: 'To Learn', count: statusCounts['Not Learned']},
-    {id: 'Learning', label: 'Learning', count: statusCounts.Learning},
-    {id: 'Learned', label: 'Learned', count: statusCounts.Learned},
-  ];
-
   const gridClass = compact ? 'll-grid ll-grid-compact' : 'll-grid';
 
   return (
@@ -250,153 +119,43 @@ export function LearnListPage({
           <span className="ll-shown t-canvas-muted">{filtered.length} shown</span>
         </div>
         <div className="h-1.5 rounded-full t-progress-track overflow-hidden">
-          <div
-            className="h-full rounded-full t-progress-fill transition-all duration-300"
-            style={{width: `${pct}%`}}
-          />
+          <div className="h-full rounded-full t-progress-fill" style={{width: `${pct}%`}} />
         </div>
       </div>
 
-      <section className="t-card ll-toolbar">
-        <div className="ll-search-row">
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 t-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              id="learnSearch"
-              type="search"
-              aria-label="Search F2L cases"
-              value={state.learnSearch}
-              onChange={ev => onChangeSearch(ev.target.value)}
-              placeholder="Search # or name (e.g. 12, Slotted)..."
-              className="t-input w-full pl-9 pr-8 py-2 text-sm"
-            />
-            {state.learnSearch && (
-              <button
-                type="button"
-                onClick={() => onChangeSearch('')}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 t-muted hover:opacity-80 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-          {renderSlotSelector('ll-slot-desktop')}
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(v => !v)}
-            aria-expanded={filtersOpen}
-            className={`ll-filters-btn ${filtersOpen || hasExtraFilters ? 't-btn-accent-soft' : 't-btn-secondary'}`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Options</span>
-            {hasExtraFilters && <span className="ll-dot-accent" />}
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
-          </button>
-        </div>
-
-        <div className="ll-quick-row">
-          <div role="tablist" aria-label="Filter by learning status" className="ll-status-tabs no-scrollbar">
-            {statusTabs.map(tab => {
-              const active = statusFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`ll-chip ${active ? 't-btn-accent-soft is-on' : 't-well-btn'}`}
-                >
-                  <span>{tab.label}</span>
-                  <span className="ll-chip-count">{tab.count}</span>
-                </button>
-              );
-            })}
-          </div>
-          {renderSlotSelector('ll-slot-mobile')}
-        </div>
-
-        <div role="tablist" aria-label="Filter by F2L group" className="ll-group-tabs no-scrollbar">
-          {groups.map(grp => {
-            const active = state.learnGroup === grp;
-            const count = grp === 'All groups' ? F2L_CASES.length : F2L_CASES.filter(c => c.group === grp).length;
-            return (
-              <button
-                key={grp}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onChangeGroup(grp)}
-                className={`ll-chip ${active ? 't-btn-accent-soft is-on' : 't-well-btn'}`}
-              >
-                <span>{GROUP_SHORT_LABELS[grp] || grp}</span>
-                <span className="ll-chip-count">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {filtersOpen && (
-          <div className="ll-options-drawer t-divider">
-            <div>
-              <label htmlFor="learnSort" className="ll-opt-label t-muted">
-                Sort order
-              </label>
-              <select
-                id="learnSort"
-                value={state.learnSort}
-                onChange={ev => onChangeSort(ev.target.value as LearnSortId)}
-                className="t-input w-full px-2.5 py-1.5 text-xs"
-              >
-                <option value="number">Case number (1–41)</option>
-                <option value="unlearned">Unlearned first</option>
-                <option value="learned">Learned first</option>
-                <option value="category">Group A–Z</option>
-              </select>
-            </div>
-            <div>
-              <span className="ll-opt-label t-muted">Card layout</span>
-              <div role="group" aria-label="Card layout" className="t-well ll-density-seg">
-                <button
-                  type="button"
-                  onClick={() => setCompact(false)}
-                  aria-pressed={!compact}
-                  className={`ll-slot-btn ${!compact ? 'is-on' : ''}`}
-                >
-                  Detailed
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCompact(true)}
-                  aria-pressed={compact}
-                  className={`ll-slot-btn ${compact ? 'is-on' : ''}`}
-                >
-                  Compact
-                </button>
-              </div>
-            </div>
-            <div className="ll-opt-full t-divider">
-              <label className="inline-flex items-center gap-2 text-xs font-medium t-text cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rotationlessOnly}
-                  onChange={ev => setRotationlessOnly(ev.target.checked)}
-                  className="w-4 h-4 rounded cursor-pointer"
-                  style={{accentColor: 'var(--t-accent)'}}
-                />
-                <span>Rotationless only (no x/y/z cube rotations for {slot})</span>
-              </label>
-            </div>
-          </div>
-        )}
-      </section>
+      <LearnFiltersToolbar
+        state={state}
+        slot={slot}
+        onChangeSlot={setSlot}
+        statusFilter={statusFilter}
+        onChangeStatusFilter={setStatusFilter}
+        statusCounts={statusCounts}
+        groups={groups}
+        filtersOpen={filtersOpen}
+        onToggleFilters={() => setFiltersOpen(v => !v)}
+        rotationlessOnly={rotationlessOnly}
+        onToggleRotationless={() => setRotationlessOnly(v => !v)}
+        compact={compact}
+        onChangeCompact={setCompact}
+        hasExtraFilters={hasExtraFilters}
+        onChangeGroup={onChangeGroup}
+        onChangeSearch={onChangeSearch}
+        onChangeSort={onChangeSort}
+      />
 
       {filtered.length === 0 ? (
-        <div className="t-card p-8 text-center space-y-3">
-          <p className="text-sm t-muted">
-            No matching cases found. Try clearing your filters or choosing another group.
-          </p>
+        <section className="t-card p-8 sm:p-10 text-center flex flex-col items-center gap-3" aria-live="polite">
+          <span className="w-11 h-11 rounded-full t-well inline-flex items-center justify-center t-muted">
+            <SearchX className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <div className="space-y-1 max-w-sm">
+            <h2 className="text-base font-semibold t-text">No matching F2L cases</h2>
+            <p className="text-xs t-muted leading-relaxed">
+              {rotationlessOnly
+                ? `No rotationless cases match the active filters for ${slot}.`
+                : 'Try adjusting your search query, status tab, or F2L group filter.'}
+            </p>
+          </div>
           {hasAnyFilter && (
             <button
               type="button"
@@ -406,12 +165,12 @@ export function LearnListPage({
                 setStatusFilter('all');
                 setRotationlessOnly(false);
               }}
-              className="t-btn-secondary px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+              className="t-btn-secondary px-4 min-h-[44px] text-xs font-semibold cursor-pointer"
             >
               Reset filters
             </button>
           )}
-        </div>
+        </section>
       ) : groupedSections ? (
         <div className="ll-sections">
           {groupedSections.map(sec => {
@@ -430,11 +189,23 @@ export function LearnListPage({
                     onClick={() => onPracticeCases(sec.cases.map(c => c.case))}
                     className="t-btn-secondary ll-practice-btn"
                   >
-                    <Play className="w-3 h-3" />
+                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Practice</span>
                   </button>
                 </div>
-                <div className={gridClass}>{sec.cases.map(renderCard)}</div>
+                <div className={gridClass}>
+                  {sec.cases.map(c => (
+                    <LearnCaseCard
+                      key={c.case}
+                      caseInfo={c}
+                      slot={slot}
+                      state={state}
+                      status={getStatus(c.case)}
+                      compact={compact}
+                      onSelectCase={onSelectCase}
+                    />
+                  ))}
+                </div>
               </section>
             );
           })}
@@ -450,11 +221,23 @@ export function LearnListPage({
               onClick={() => onPracticeCases(filtered.map(c => c.case))}
               className="t-btn-secondary ll-practice-btn"
             >
-              <Play className="w-3 h-3" />
+              <Play className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Practice shown</span>
             </button>
           </div>
-          <div className={gridClass}>{filtered.map(renderCard)}</div>
+          <div className={gridClass}>
+            {filtered.map(c => (
+              <LearnCaseCard
+                key={c.case}
+                caseInfo={c}
+                slot={slot}
+                state={state}
+                status={getStatus(c.case)}
+                compact={compact}
+                onSelectCase={onSelectCase}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>

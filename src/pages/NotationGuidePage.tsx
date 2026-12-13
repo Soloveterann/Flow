@@ -51,9 +51,9 @@ export function NotationGuidePage({state, onChangeMasking, onChangeCrossColor}: 
         <button
           type="button"
           onClick={reset}
-          className="hidden lg:inline-flex t-btn-secondary items-center gap-1.5 px-3 py-2 text-xs font-medium cursor-pointer"
+          className="hidden lg:inline-flex t-btn-secondary items-center gap-1.5 px-3.5 min-h-[44px] text-xs font-medium cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           Reset to solved
         </button>
       </div>
@@ -93,19 +93,19 @@ export function NotationGuidePage({state, onChangeMasking, onChangeCrossColor}: 
                 <button
                   type="button"
                   onClick={replay}
-                  className="t-btn-accent-soft inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  className="t-btn-accent-soft inline-flex items-center gap-1 px-3 min-h-[44px] text-xs font-semibold cursor-pointer whitespace-nowrap"
                   style={{borderRadius: 'var(--t-radius-btn)'}}
                 >
-                  <Play className="w-3 h-3" />
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
                   Replay
                 </button>
               )}
               <button
                 type="button"
                 onClick={reset}
-                className="t-btn-secondary inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap"
+                className="t-btn-secondary inline-flex items-center gap-1 px-3 min-h-[44px] text-xs font-medium cursor-pointer whitespace-nowrap"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Reset
               </button>
             </div>
@@ -117,6 +117,7 @@ export function NotationGuidePage({state, onChangeMasking, onChangeCrossColor}: 
               currentIndex={moveIndex}
               isPlaying={playing}
               speed={speed}
+              emptyPrompt="Cube is solved · Tap any move card to watch the turn in 3D"
               onSpeedChange={setSpeed}
               onTogglePlay={() => setToggleSignal(v => v + 1)}
               onStep={dir => setStepRequest({id: Date.now() + Math.random(), dir})}

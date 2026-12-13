@@ -220,7 +220,7 @@ export function StackmatTimer({
               className="text-3xl font-extrabold font-mono tabular-nums tracking-tight"
               style={
                 phase === 'arming'
-                  ? {color: '#f59e0b'}
+                  ? {color: 'var(--t-warn)'}
                   : phase === 'ready' || phase === 'recog'
                     ? {color: 'var(--t-accent-text)'}
                     : {color: 'var(--t-text)'}
@@ -232,7 +232,7 @@ export function StackmatTimer({
               <span className="text-xs font-semibold uppercase tracking-wider t-accent">Recog</span>
             )}
             {phase === 'exec' && (
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-500">Exec</span>
+              <span className="text-xs font-semibold uppercase tracking-wider t-text-ok">Exec</span>
             )}
           </div>
           {(recogMs !== null || execMs !== null) && (
@@ -260,9 +260,9 @@ export function StackmatTimer({
               ev.stopPropagation();
               resetTimer();
             }}
-            className="t-btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium shrink-0 cursor-pointer"
+            className="t-btn-secondary inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs font-medium shrink-0 cursor-pointer"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             Reset
           </button>
         )}

@@ -44,7 +44,7 @@ export function ActivityHeatmap({counts, weeks = 16}: ActivityHeatmapProps) {
                 <span
                   key={cell.key}
                   className={`fx-heat-cell l${cell.future ? 'x' : level(cell.count)}`}
-                  style={{animationDelay: `${(w + d) * 14}ms`}}
+                  style={{animationDelay: `${Math.min(70, (w + d) * 3)}ms`}}
                   title={cell.future ? undefined : `${fmt.format(cell.date)} · ${cell.count} reps`}
                 />
               ))}

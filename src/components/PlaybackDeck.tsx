@@ -3,18 +3,18 @@ import {chunkMoveTriggers, countMoveMetrics} from '../domain/cube';
 import type {MoveTriggerChunk} from '../types';
 
 const TRIGGER_UNDERLINE_CLASS: Record<MoveTriggerChunk['kind'], string> = {
-  sexy: 'border-b-2 border-emerald-500/50',
-  sledge: 'border-b-2 border-amber-500/50',
-  setup: 'border-b-2 border-sky-500/40',
-  insert: 'border-b-2 border-indigo-500/50',
-  move: '',
+  sexy: 'pd-trig-sexy',
+  sledge: 'pd-trig-sledge',
+  setup: 'pd-trig-setup',
+  insert: 'pd-trig-insert',
+  move: 'pd-trig-move',
 };
 
 const TRIGGER_LABEL_CLASS: Record<MoveTriggerChunk['kind'], string> = {
-  sexy: 'text-emerald-600 dark:text-emerald-300',
-  sledge: 'text-amber-600 dark:text-amber-300',
-  setup: 'text-sky-600 dark:text-sky-300',
-  insert: 'text-indigo-600 dark:text-indigo-300',
+  sexy: 'pd-trig-lbl-sexy',
+  sledge: 'pd-trig-lbl-sledge',
+  setup: 'pd-trig-lbl-setup',
+  insert: 'pd-trig-lbl-insert',
   move: 't-muted',
 };
 
@@ -32,6 +32,7 @@ export interface PlaybackDeckProps {
   secondaryTrigger?: {label: string; onClick: () => void};
   hideMoveNotation?: boolean;
   showTriggerChunks?: boolean;
+  emptyPrompt?: string;
 }
 
 export function PlaybackDeck({
@@ -48,6 +49,7 @@ export function PlaybackDeck({
   secondaryTrigger,
   hideMoveNotation = false,
   showTriggerChunks = false,
+  emptyPrompt,
 }: PlaybackDeckProps) {
   const chunks = showTriggerChunks ? chunkMoveTriggers(moves) : [];
   const metrics = countMoveMetrics(moves);
@@ -63,7 +65,7 @@ export function PlaybackDeck({
                 <button
                   type="button"
                   onClick={primaryTrigger.onClick}
-                  className="t-btn-primary px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                  className="t-btn-primary min-h-[44px] px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {primaryTrigger.label}
                 </button>
@@ -72,7 +74,7 @@ export function PlaybackDeck({
                 <button
                   type="button"
                   onClick={secondaryTrigger.onClick}
-                  className="t-btn-secondary px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+                  className="t-btn-secondary min-h-[44px] px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {secondaryTrigger.label}
                 </button>
@@ -84,7 +86,7 @@ export function PlaybackDeck({
                 <select
                   value={String(speed)}
                   onChange={ev => onSpeedChange(Number(ev.target.value) || 1)}
-                  className="t-input px-2 py-1 text-xs font-mono"
+                  className="t-input min-h-[44px] px-2.5 py-1 text-xs font-mono"
                 >
                   <option value="0.5">0.5×</option>
                   <option value="1">1×</option>
@@ -100,31 +102,31 @@ export function PlaybackDeck({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => onStep(-1)}
               disabled={currentIndex <= 0}
               aria-label="Previous move"
-              className="t-well-btn inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="t-well-btn inline-flex items-center gap-1 min-h-[44px] px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               Back
             </button>
             <button
               type="button"
               onClick={onTogglePlay}
               disabled={moves.length === 0}
-              className="t-btn-accent-soft inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="t-btn-accent-soft inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {isPlaying ? (
                 <>
-                  <Pause className="w-3.5 h-3.5" />
+                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
                   Pause
                 </>
               ) : (
                 <>
-                  <Play className="w-3.5 h-3.5" />
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
                   Play
                 </>
               )}
@@ -134,10 +136,10 @@ export function PlaybackDeck({
               onClick={() => onStep(1)}
               disabled={currentIndex >= moves.length}
               aria-label="Next move"
-              className="t-well-btn inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="t-well-btn inline-flex items-center gap-1 min-h-[44px] px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
             >
               Next
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -145,9 +147,9 @@ export function PlaybackDeck({
               disabled={moves.length === 0}
               title="Replay from start"
               aria-label="Replay sequence"
-              className="t-well-btn inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="t-well-btn inline-flex items-center gap-1 min-h-[44px] px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Replay
             </button>
           </div>
@@ -159,7 +161,7 @@ export function PlaybackDeck({
                 <select
                   value={String(speed)}
                   onChange={ev => onSpeedChange(Number(ev.target.value) || 1)}
-                  className="t-input px-2 py-1 text-xs font-mono"
+                  className="t-input min-h-[44px] px-2.5 py-1 text-xs font-mono"
                 >
                   <option value="0.5">0.5×</option>
                   <option value="1">1×</option>
@@ -175,7 +177,11 @@ export function PlaybackDeck({
         </div>
       </div>
 
-      {!hideMoveNotation && moves.length > 0 && showTriggerChunks ? (
+      {!hideMoveNotation && moves.length === 0 && emptyPrompt ? (
+        <div className="t-well px-3.5 py-2.5 text-xs t-muted text-center">
+          {emptyPrompt}
+        </div>
+      ) : !hideMoveNotation && moves.length > 0 && showTriggerChunks ? (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 pt-1">
             {chunks.map(chunk => {
@@ -197,7 +203,7 @@ export function PlaybackDeck({
                           type="button"
                           onClick={() => onJumpToIndex(idx + 1)}
                           title={`Jump to step ${idx + 1}: ${mv}`}
-                          className={`px-2 py-1 text-xs font-mono transition-colors cursor-pointer ${
+                          className={`min-h-[44px] min-w-[38px] px-2.5 py-1.5 text-xs font-mono transition-colors cursor-pointer ${
                             isCur
                               ? 't-btn-accent-solid font-semibold'
                               : isDone
@@ -216,7 +222,7 @@ export function PlaybackDeck({
                       type="button"
                       onClick={() => onJumpToIndex(chunk.endIndex + 1)}
                       title={`Jump to end of ${chunk.label}`}
-                      className={`text-left text-[10px] font-medium tracking-tight leading-none cursor-pointer hover:underline ${
+                      className={`text-left text-[11px] font-medium tracking-tight leading-tight min-h-[28px] py-1 cursor-pointer hover:underline ${
                         isActive ? TRIGGER_LABEL_CLASS[chunk.kind] : 't-muted'
                       }`}
                     >
@@ -252,7 +258,7 @@ export function PlaybackDeck({
                 type="button"
                 onClick={() => onJumpToIndex(idx + 1)}
                 title={`Jump to step ${idx + 1}: ${mv}`}
-                className={`px-2 py-1 text-xs font-mono transition-colors cursor-pointer ${
+                className={`min-h-[44px] min-w-[38px] px-2.5 py-1.5 text-xs font-mono transition-colors cursor-pointer ${
                   isCur ? 't-btn-accent-solid font-semibold' : isDone ? 't-btn-secondary font-medium' : 't-well-btn'
                 }`}
                 style={{borderRadius: 'var(--t-radius-btn)'}}
