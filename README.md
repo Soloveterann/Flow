@@ -1,11 +1,13 @@
 # F2L Flow
 
-Focused 3D speedcubing training companion with:
-- Scramble & Metronome lookahead tool
-- Solve time tracking
-- Back-slot drills
-- All 41 F2L cases
-- Offline-capable installable PWA
+A focused 3D speedcubing training companion with:
+
+- All 41 F2L cases with 3D visualization
+- Smart, back-slot, and custom practice drills
+- A scramble and metronome lookahead tool
+- Solve timing, progress, and mastery tracking
+- Multiple themes, including liquid glass
+- An installable PWA with offline support
 
 ![F2L Flow screens: Home, Learn, case detail, Practice, Metronome and Progress](docs/screenshots.jpg)
 
@@ -13,53 +15,42 @@ Focused 3D speedcubing training companion with:
 
 **https://soloveterann.github.io/Flow/**
 
-Open the link above while online and let the app finish loading once; the app shell and bundled training app are then cached on the device. You can then **Add to Home Screen** / Install and use the app offline. Progress and settings are stored locally in that browser profile. Clearing website data or using a different browser/device removes or does not share its offline cache and saved data.
-
-## Features
-
-- 41 F2L cases with 3D visualization
-- Practice drills (Smart, Back Slots, custom picker)
-- Lookahead scramble + metronome
-- Progress & mastery tracking
-- Multiple themes + liquid glass
-- Locally saved progress and settings
+Open the app online once and let it finish loading so the service worker can cache its shell and assets. On iPhone, open the link in Safari and choose **Share → Add to Home Screen**. Progress and settings are saved in that browser profile; they are not shared between devices or browser profiles. Clearing website data removes the locally saved state and offline cache.
 
 ## Development
 
-Prerequisites: Node.js 22 or newer.
+Prerequisite: Node.js 22 or newer.
 
 ```sh
 npm install --no-audit --no-fund
-npm run dev     # local dev server on http://localhost:3000
-npm run lint    # type-check
-npm test        # Vitest checks for the runtime patches
-npm run build   # production build + generated service worker
-npm run test:e2e  # Playwright tests against the production build (run after build)
+npm run dev       # local dev server at http://localhost:3000
+npm run lint      # TypeScript type-check
+npm test          # Vitest unit and regression tests
+npm run build     # production build and service-worker generation
+npm run test:e2e  # Playwright tests against the production build
 ```
 
-### How it fits together
+Run `npm run build` before `npm run test:e2e`. Playwright starts a local Vite preview server and runs the suite in mobile and desktop Chromium projects.
 
-- `index.html` is the Vite entry point. It contains the static launch splash so it paints immediately.
-- `src/main.ts` is a dependency-free shell (about 4 KB). It registers the service worker, mounts the training runtime and fades out the splash, or shows a reload prompt if startup fails.
-- `src/runtime.ts` fetches the training runtime, copies its styles, seed script and bundle into the page, and mounts it into `#root`.
-- `runtime/f2l-flow-runtime.html` is the untouched AI Studio export of the training app. It is never edited by hand.
-- `scripts/runtime-patches.ts` applies F2L Flow's changes to that export at build time (and in `npm run dev`), emitting the result at `assets/aistudio/`. Each patch must match exactly once, so a re-export that no longer fits fails the build instead of shipping broken. Current patches:
-  - empty seed state, so new installs start with no progress;
-  - a seed can never overwrite progress that is already saved;
-  - the origin-root `/sw.js` fallback is removed (the shell is the only service-worker owner);
-  - the redesigned case detail screen (`runtime/patches/learn-detail-view.js` and `.css`).
-- `scripts/generate-service-worker.mjs` writes a versioned `dist/sw.js` that precaches every built file under the GitHub Pages project path.
+## App structure
 
-`tests/runtime.test.ts` checks every patch against the export, and `e2e/app.spec.ts` drives the built app in Chromium on phone and desktop sizes (fresh start, case screen, custom algorithms, metronome).
+- `index.html` is the Vite entry document. It supplies the app metadata and initial loading splash.
+- `src/main.tsx` is the production entry point. It registers the service worker, mounts the React app, and removes the splash after startup.
+- `src/App.tsx` connects the main pages, navigation, dialogs, and app-level actions.
+- `src/pages/` and `src/components/` contain the page and reusable UI components. `src/state/useAppState.ts` manages app state, while `src/data/` and `src/domain/` hold data and domain logic, including local persistence.
+- `src/styles/` contains the app styles. Vite uses the React and Tailwind CSS plugins configured in `vite.config.ts`.
+- `scripts/generate-service-worker.mjs` creates a versioned service worker that precaches the production build under the GitHub Pages project path.
 
-### Source
+The repository also retains the earlier AI Studio export in `runtime/` and patch utilities in `scripts/runtime-patches.ts`. Vitest keeps those legacy runtime patches checked; the deployed app is mounted from the React entry point above.
 
-The export is compiled React. The original TypeScript source (`src/views/LearnDetailView.tsx`, `components/CubeStage.tsx` and so on) lives in the AI Studio applet that produced it. Exporting that project and committing its `src/` would let these patches become ordinary source edits.
+## Tests
+
+`tests/` contains Vitest checks for app data and state as well as the retained runtime patch safeguards. `e2e/app.spec.ts` exercises startup, Learn and case interactions, custom algorithms, cube-stage sizing across pages, and metronome behavior on mobile and desktop Chromium. The Reset progress → Home flow is not yet covered by an end-to-end test.
 
 ## Deployment
 
-GitHub Actions builds the Vite project and deploys `dist/` to GitHub Pages. Pushing to `main` triggers `.github/workflows/deploy.yml`; the repository's Pages source must be set to **GitHub Actions**, not **Deploy from a branch**. The workflow can also be started manually from the Actions tab.
+GitHub Actions builds and deploys `dist/` to GitHub Pages. Pushes to `main` trigger `.github/workflows/deploy.yml`; the workflow can also be started manually from the Actions tab. The repository's Pages source must be **GitHub Actions**, not **Deploy from a branch**.
 
 ## Offline use
 
-The first launch needs an internet connection so the service worker can cache the app. After its initial cache is complete, the app shell, training interface, icons, and bundled resources can load without a connection. Core practice and locally saved progress work offline; browser features that inherently need network access remain unavailable while disconnected. On iPhone, open the app online once in Safari, then use **Share → Add to Home Screen**. The service worker is served under `/Flow/`, matching this repository's GitHub Pages project URL. It stays within the project scope and does not require a domain-root worker.
+The first launch needs an internet connection so the service worker can cache the app. After the cache is ready, the shell, app assets, icons, and bundled resources can load offline. Practice and locally saved progress work without a connection; browser features that require network access remain unavailable while disconnected. The service worker is served under `/Flow/`, matching the GitHub Pages project URL, and stays within that path's scope.
