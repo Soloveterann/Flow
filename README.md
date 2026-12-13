@@ -22,7 +22,7 @@ Open the app online once and let it finish loading so the service worker can cac
 Prerequisite: Node.js 22 or newer.
 
 ```sh
-npm install --no-audit --no-fund
+npm ci --no-audit --no-fund
 npm run dev       # local dev server at http://localhost:3000
 npm run lint      # TypeScript type-check
 npm test          # Vitest unit and regression tests
@@ -41,11 +41,9 @@ Run `npm run build` before `npm run test:e2e`. Playwright starts a local Vite pr
 - `src/styles/` contains the app styles. Vite uses the React and Tailwind CSS plugins configured in `vite.config.ts`.
 - `scripts/generate-service-worker.mjs` creates a versioned service worker that precaches the production build under the GitHub Pages project path.
 
-The repository also retains the earlier AI Studio export in `runtime/` and patch utilities in `scripts/runtime-patches.ts`. Vitest keeps those legacy runtime patches checked; the deployed app is mounted from the React entry point above.
-
 ## Tests
 
-`tests/` contains Vitest checks for app data and state as well as the retained runtime patch safeguards. `e2e/app.spec.ts` exercises startup, Learn and case interactions, custom algorithms, cube-stage sizing across pages, and metronome behavior on mobile and desktop Chromium. The Reset progress → Home flow is not yet covered by an end-to-end test.
+`tests/` contains Vitest checks for case data, themes, algorithms, scrambles, activity calculations, and state normalization. `e2e/app.spec.ts` exercises startup, Learn and case interactions, custom algorithms, cube-stage sizing across pages, and metronome behavior on mobile and desktop Chromium. The Reset progress → Home flow is not covered by an end-to-end test.
 
 ## Deployment
 
