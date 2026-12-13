@@ -31,6 +31,20 @@ The original editable React project was not present in the repository when recov
 - Preserve the current UI and behaviour unless a specific improvement is deliberately implemented and verified.
 - Do not treat this reverse-engineered source as an exact copy of the lost original source.
 
+## Reconstructed source scaffold
+
+A separate, editable React + TypeScript + Vite project now lives entirely inside this folder. It includes:
+
+- A standalone package manifest, Vite configuration, TypeScript configuration, and HTML entry point.
+- A typed React entry point and first-pass Learn, Practice, Progress, and Settings screens.
+- The extracted 41-case dataset and four-slot mapping, with the original algorithm, alternative, and setup strings retained.
+- The recovered 12-theme catalogue and theme selection in Settings.
+- Local persistence for the reconstruction’s current preferences and practice records.
+- The original compiled stylesheet retained as a reference, with a small responsive stylesheet for the rebuilt screens.
+- A dedicated GitHub Actions build workflow for this recovered project.
+
+This is a first functional scaffold, not yet a feature-complete recreation. The original practice engine, cube visualizer, lookahead/metronome, analytics, PWA behaviour, and full theme palettes still need to be ported and tested. The live application and main branch remain untouched.
+
 ## First recovery finding
 
 The bundled app is one large compiled React entry module. JSX development calls provide component boundaries and original line-number hints, but not the original source text. This makes systematic reconstruction feasible; it does not make a one-click exact source restore possible.
