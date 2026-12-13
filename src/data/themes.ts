@@ -143,9 +143,6 @@ export const THEMES: ThemeDefinition[] = [
     palettes: {
       light: {
         canvas: '#DDD6F8',
-        canvasPreviewBg:
-          'linear-gradient(to right, rgba(67,44,133,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(67,44,133,0.16) 1px, transparent 1px)',
-        canvasPreviewSize: '12px 12px',
         surface: '#F5EDD6',
         well: '#E8DFC5',
         border: '#0B0F1A',
@@ -160,9 +157,6 @@ export const THEMES: ThemeDefinition[] = [
       },
       dark: {
         canvas: '#1B1642',
-        canvasPreviewBg:
-          'linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px)',
-        canvasPreviewSize: '12px 12px',
         surface: '#24204D',
         well: '#19163A',
         border: '#090814',
@@ -644,9 +638,6 @@ export const THEMES: ThemeDefinition[] = [
     palettes: {
       light: {
         canvas: '#3B6E75',
-        canvasPreviewBg:
-          'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)',
-        canvasPreviewSize: '8px 8px',
         surface: '#D4D0C8',
         well: '#C4C0B8',
         border: '#404040',
@@ -664,9 +655,6 @@ export const THEMES: ThemeDefinition[] = [
       },
       dark: {
         canvas: '#0A111A',
-        canvasPreviewBg:
-          'linear-gradient(to bottom, rgba(0, 229, 163, 0.12) 1px, transparent 1px)',
-        canvasPreviewSize: '100% 4px',
         surface: '#121D2B',
         well: '#0C141F',
         border: '#2B4566',
@@ -740,9 +728,6 @@ export const THEMES: ThemeDefinition[] = [
     palettes: {
       light: {
         canvas: '#F5F0E6',
-        canvasPreviewBg:
-          'linear-gradient(90deg, rgba(28, 25, 23, 0.08) 1px, transparent 1px)',
-        canvasPreviewSize: '18px 100%',
         surface: '#FCFBF7',
         well: '#ECE5D8',
         border: '#1C1917',
@@ -758,9 +743,6 @@ export const THEMES: ThemeDefinition[] = [
       },
       dark: {
         canvas: '#121110',
-        canvasPreviewBg:
-          'linear-gradient(90deg, rgba(231, 224, 211, 0.07) 1px, transparent 1px)',
-        canvasPreviewSize: '18px 100%',
         surface: '#1A1816',
         well: '#24211E',
         border: '#443F39',
@@ -785,9 +767,6 @@ export const THEMES: ThemeDefinition[] = [
     palettes: {
       light: {
         canvas: '#FAF6EC',
-        canvasPreviewBg:
-          'linear-gradient(to bottom, rgba(59, 130, 246, 0.14) 1px, transparent 1px)',
-        canvasPreviewSize: '100% 9px',
         surface: '#FFFDF8',
         well: '#F3ECE0',
         border: '#334155',
@@ -805,9 +784,6 @@ export const THEMES: ThemeDefinition[] = [
       },
       dark: {
         canvas: '#181C23',
-        canvasPreviewBg:
-          'linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px)',
-        canvasPreviewSize: '100% 9px',
         surface: '#212731',
         well: '#161A21',
         border: '#94A3B8',
@@ -834,9 +810,6 @@ export const THEMES: ThemeDefinition[] = [
     palettes: {
       light: {
         canvas: '#E7F1FC',
-        canvasPreviewBg:
-          'linear-gradient(to right, rgba(29, 78, 216, 0.15) 1px, transparent 1px), linear-gradient(to bottom, rgba(29, 78, 216, 0.15) 1px, transparent 1px)',
-        canvasPreviewSize: '10px 10px',
         surface: '#F7FBFF',
         well: '#DCEBFA',
         border: '#1D4ED8',
@@ -852,9 +825,6 @@ export const THEMES: ThemeDefinition[] = [
       },
       dark: {
         canvas: '#071A38',
-        canvasPreviewBg:
-          'linear-gradient(to right, rgba(56, 189, 248, 0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.18) 1px, transparent 1px)',
-        canvasPreviewSize: '10px 10px',
         surface: '#0C254D',
         well: '#081B39',
         border: '#38BDF8',
