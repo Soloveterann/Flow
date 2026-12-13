@@ -11,7 +11,7 @@ Focused 3D speedcubing training companion with:
 
 ## Live app
 
-**https://soloveterann.github.io/f2l-flow-app/**
+**https://soloveterann.github.io/Flow/**
 
 Open the link above while online and let the app finish loading once; the app shell and bundled training app are then cached on the device. You can then **Add to Home Screen** / Install and use the app offline. Progress and settings are stored locally in that browser profile. Clearing website data or using a different browser/device removes or does not share its offline cache and saved data.
 
@@ -29,7 +29,7 @@ Open the link above while online and let the app finish loading once; the app sh
 Prerequisites: Node.js 22 or newer.
 
 ```sh
-npm ci
+npm install --no-audit --no-fund
 npm run dev     # local dev server on http://localhost:3000
 npm run lint    # type-check
 npm test        # Vitest checks for the runtime patches
@@ -62,4 +62,4 @@ GitHub Actions builds the Vite project and deploys `dist/` to GitHub Pages. Push
 
 ## Offline use
 
-The first launch needs an internet connection so the service worker can cache the app. After its initial cache is complete, the app shell, training interface, icons, and bundled resources can load without a connection. Core practice and locally saved progress work offline; browser features that inherently need network access remain unavailable while disconnected. On iPhone, open the app online once in Safari, then use **Share → Add to Home Screen**. The service worker is served under `/f2l-flow-app/`, so it stays within this GitHub Pages project and does not require a domain-root worker.
+The first launch needs an internet connection so the service worker can cache the app. After its initial cache is complete, the app shell, training interface, icons, and bundled resources can load without a connection. Core practice and locally saved progress work offline; browser features that inherently need network access remain unavailable while disconnected. On iPhone, open the app online once in Safari, then use **Share → Add to Home Screen**. The service worker is served under `/Flow/`, matching this repository's GitHub Pages project URL. It stays within the project scope and does not require a domain-root worker.
