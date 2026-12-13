@@ -1,10 +1,10 @@
 import type { F2L_CASES } from "../data/cases";
+import type { ThemeId } from "../data/themes";
 
 export type F2LCase = (typeof F2L_CASES)[number];
 export type SlotName = keyof F2LCase["slots"];
 export type CaseSlot = F2LCase["slots"][SlotName];
 export type AppSection = "library" | "practice" | "progress" | "settings";
-import type { ThemeId } from "../data/themes";
 export type PracticeResult = {
   caseNumber: number;
   slot: SlotName;
