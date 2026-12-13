@@ -4,6 +4,7 @@ export type F2LCase = (typeof F2L_CASES)[number];
 export type SlotName = keyof F2LCase["slots"];
 export type CaseSlot = F2LCase["slots"][SlotName];
 export type AppSection = "library" | "practice" | "progress" | "settings";
+import type { ThemeId } from "../data/themes";
 export type PracticeResult = {
   caseNumber: number;
   slot: SlotName;
@@ -18,6 +19,7 @@ export type RecoveredPreferences = {
   search: string;
   selectedGroup: string;
   darkMode: boolean;
+  theme: ThemeId;
   completed: number[];
   attempts: PracticeResult[];
 };
