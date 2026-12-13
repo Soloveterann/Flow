@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { F2L_CASES } from "./data/cases";
+import { THEMES } from "./data/themes";
 import { F2L_SLOTS } from "./data/slots";
 import { loadPreferences, savePreferences } from "./domain/storage";
 import type { AppSection, RecoveredPreferences, SlotName } from "./domain/types";
@@ -10,6 +11,7 @@ const initial: RecoveredPreferences = {
   search: "",
   selectedGroup: "All groups",
   darkMode: true,
+  theme: "studio",
   completed: [],
   attempts: []
 };
@@ -79,7 +81,7 @@ export default function App() {
   ];
 
   return (
-    <main className="recovered-app" data-theme="studio" data-mode={state.darkMode ? "dark" : "light"}>
+    <main className="recovered-app" data-theme={state.theme} data-mode={state.darkMode ? "dark" : "light"}>
       <header className="app-header">
         <div className="brand-mark">F</div>
         <div className="brand-copy"><strong>F2L Flow</strong><span>TRAIN WITH INTENTION</span></div>
@@ -136,7 +138,7 @@ export default function App() {
         )}
 
         {state.section === "settings" && (
-          <section><p className="eyebrow">PREFERENCES</p><h1>Settings</h1><div className="settings-row"><div><strong>Appearance</strong><p className="muted">Choose light or dark mode.</p></div><button onClick={() => update({ darkMode: !state.darkMode })}>{state.darkMode ? "Dark" : "Light"}</button></div><div className="settings-row"><div><strong>Training data</strong><p className="muted">Stored locally on this device.</p></div><button className="danger-button" onClick={() => { if (confirm("Clear all recovered-source practice data?")) setState(initial); }}>Reset data</button></div><p className="footnote">This is the first editable reconstruction. Features are being restored in stages.</p></section>
+          <section><p className="eyebrow">PREFERENCES</p><h1>Settings</h1><div className="settings-row"><div><strong>Theme</strong><p className="muted">Choose from the original 12 visual themes.</p></div><select aria-label="Choose theme" value={state.theme} onChange={(event) => update({ theme: event.target.value as RecoveredPreferences["theme"] })}>{THEMES.map((theme) => <option key={theme.id} value={theme.id}>{theme.name}</option>)}</select></div><div className="settings-row"><div><strong>Appearance</strong><p className="muted">Choose light or dark mode.</p></div><button onClick={() => update({ darkMode: !state.darkMode })}>{state.darkMode ? "Dark" : "Light"}</button></div><div className="settings-row"><div><strong>Training data</strong><p className="muted">Stored locally on this device.</p></div><button className="danger-button" onClick={() => { if (confirm("Clear all recovered-source practice data?")) setState(initial); }}>Reset data</button></div><p className="footnote">This is the first editable reconstruction. Features are being restored in stages.</p></section>
         )}
       </section>
 
