@@ -1,0 +1,27 @@
+name: Recovered React source
+
+on:
+  push:
+    branches: [recovery/react-source]
+    paths:
+      - "recovery/react-source/**"
+      - ".github/workflows/recovery-source.yml"
+  pull_request:
+    paths:
+      - "recovery/react-source/**"
+      - ".github/workflows/recovery-source.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: recovery/react-source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
