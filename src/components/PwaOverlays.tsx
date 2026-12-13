@@ -38,7 +38,7 @@ export function PwaSettingsInstallCard() {
 }
 
 export function PwaOverlays() {
-  const {isOnline, platformKind} = useF2LPWA();
+  const {platformKind} = useF2LPWA();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -58,13 +58,6 @@ export function PwaOverlays() {
 
   return (
     <>
-      {!isOnline && (
-        <div role="status" aria-live="polite" className="pwa-offline-pill">
-          <span className="pwa-offline-dot" aria-hidden="true" />
-          Offline — cached app ready
-        </div>
-      )}
-
       {open && (
         <div
           className="ios-sheet-backdrop"

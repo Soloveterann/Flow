@@ -41,7 +41,6 @@ export function useF2LPWA() {
     const isSafari = /Safari/i.test(ua) && !isOtherBrowser;
     return isSafari ? 'ios-safari' : 'ios-other';
   });
-  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
 
   useEffect(() => {
     const sub = (ev: BeforeInstallPromptEvent | null) => setPromptEv(ev);
@@ -54,21 +53,15 @@ export function useF2LPWA() {
       setIsInstalled(true);
       setPromptEv(null);
     };
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
 
     if (mq.addEventListener) mq.addEventListener('change', onDisplayChange);
     else mq.addListener(onDisplayChange);
     window.addEventListener('appinstalled', onInstalled);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
     return () => {
       promptSubscribers.delete(sub);
       if (mq.removeEventListener) mq.removeEventListener('change', onDisplayChange);
       else mq.removeListener(onDisplayChange);
       window.removeEventListener('appinstalled', onInstalled);
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
     };
   }, []);
 
@@ -99,7 +92,6 @@ export function useF2LPWA() {
     isInstallable: !!promptEv,
     isIOS,
     platformKind,
-    isOnline,
     triggerInstall,
   };
 }
