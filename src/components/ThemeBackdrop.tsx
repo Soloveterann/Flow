@@ -51,6 +51,46 @@ function getThemeGlow(theme: ThemeId, isLight: boolean): string {
       return isLight
         ? 'radial-gradient(circle at 16% 18%, rgba(45, 212, 191, 0.15), transparent 46%), radial-gradient(circle at 84% 80%, rgba(100, 116, 139, 0.14), transparent 46%)'
         : 'radial-gradient(circle at 16% 18%, rgba(45, 212, 191, 0.22), transparent 46%), radial-gradient(circle at 84% 82%, rgba(56, 189, 248, 0.16), transparent 48%)';
+    case 'comic-book':
+      return isLight
+        ? 'radial-gradient(circle at 15% 15%, rgba(250, 204, 21, 0.28), transparent 44%), radial-gradient(circle at 85% 84%, rgba(2, 132, 199, 0.18), transparent 46%)'
+        : 'radial-gradient(circle at 16% 16%, rgba(255, 62, 138, 0.22), transparent 46%), radial-gradient(circle at 86% 80%, rgba(56, 189, 248, 0.2), transparent 46%)';
+    case 'street-cartoon':
+      return isLight
+        ? 'radial-gradient(circle at 16% 14%, rgba(132, 204, 22, 0.22), transparent 44%), radial-gradient(circle at 86% 82%, rgba(255, 92, 53, 0.18), transparent 46%)'
+        : 'radial-gradient(circle at 18% 16%, rgba(163, 230, 53, 0.18), transparent 46%), radial-gradient(circle at 84% 82%, rgba(251, 146, 60, 0.18), transparent 48%)';
+    case 'y2k-chrome':
+      return isLight
+        ? 'radial-gradient(circle at 18% 14%, rgba(56, 189, 248, 0.28), transparent 48%), radial-gradient(circle at 84% 22%, rgba(192, 132, 252, 0.24), transparent 46%), radial-gradient(circle at 52% 86%, rgba(103, 232, 249, 0.22), transparent 50%)'
+        : 'radial-gradient(circle at 18% 14%, rgba(56, 189, 248, 0.28), transparent 48%), radial-gradient(circle at 84% 22%, rgba(232, 121, 249, 0.22), transparent 46%), radial-gradient(circle at 50% 88%, rgba(56, 189, 248, 0.18), transparent 52%)';
+    case 'digital-nostalgia':
+      return isLight
+        ? 'radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.14), transparent 46%), radial-gradient(circle at 82% 82%, rgba(10, 36, 106, 0.18), transparent 48%)'
+        : 'radial-gradient(circle at 18% 16%, rgba(0, 229, 163, 0.16), transparent 46%), radial-gradient(circle at 84% 82%, rgba(56, 189, 248, 0.14), transparent 48%)';
+    case 'rpg-quest':
+      return isLight
+        ? 'radial-gradient(circle at 50% 24%, rgba(217, 119, 6, 0.16), transparent 54%), radial-gradient(circle at 16% 84%, rgba(21, 128, 61, 0.12), transparent 46%)'
+        : 'radial-gradient(circle at 50% 22%, rgba(245, 158, 11, 0.18), transparent 52%), radial-gradient(circle at 84% 82%, rgba(139, 92, 246, 0.18), transparent 48%)';
+    case 'japanese-editorial':
+      return isLight
+        ? 'radial-gradient(circle at 86% 18%, rgba(214, 54, 38, 0.08), transparent 42%)'
+        : 'radial-gradient(circle at 86% 18%, rgba(225, 75, 59, 0.14), transparent 44%)';
+    case 'sketchbook':
+      return isLight
+        ? 'radial-gradient(circle at 16% 18%, rgba(251, 191, 36, 0.16), transparent 44%), radial-gradient(circle at 84% 82%, rgba(59, 130, 246, 0.1), transparent 46%)'
+        : 'radial-gradient(circle at 18% 16%, rgba(56, 189, 248, 0.14), transparent 46%), radial-gradient(circle at 84% 84%, rgba(251, 191, 36, 0.12), transparent 46%)';
+    case 'blueprint-studio':
+      return isLight
+        ? 'radial-gradient(circle at 22% 16%, rgba(2, 132, 199, 0.14), transparent 48%), radial-gradient(circle at 82% 82%, rgba(29, 78, 216, 0.12), transparent 48%)'
+        : 'radial-gradient(circle at 22% 16%, rgba(34, 211, 238, 0.18), transparent 48%), radial-gradient(circle at 82% 82%, rgba(56, 189, 248, 0.14), transparent 50%)';
+    case 'industrial':
+      return isLight
+        ? 'radial-gradient(circle at 18% 14%, rgba(255, 90, 31, 0.12), transparent 44%), radial-gradient(circle at 82% 84%, rgba(75, 85, 99, 0.14), transparent 48%)'
+        : 'radial-gradient(circle at 18% 14%, rgba(255, 90, 31, 0.16), transparent 44%), radial-gradient(circle at 84% 84%, rgba(148, 163, 184, 0.1), transparent 48%)';
+    case 'risograph':
+      return isLight
+        ? 'radial-gradient(circle at 18% 18%, rgba(255, 94, 91, 0.16), transparent 44%), radial-gradient(circle at 84% 78%, rgba(13, 148, 136, 0.15), transparent 46%)'
+        : 'radial-gradient(circle at 18% 18%, rgba(255, 107, 107, 0.18), transparent 44%), radial-gradient(circle at 84% 78%, rgba(94, 234, 212, 0.15), transparent 46%)';
   }
 }
 
@@ -199,6 +239,352 @@ export function ThemeBackdrop({theme, colorMode}: ThemeBackdropProps) {
           </svg>
           <div className="absolute inset-0" style={{background: scrim}} />
         </div>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'comic-book') {
+    const dotColor = isLight ? 'rgba(2, 132, 199, 0.22)' : 'rgba(56, 189, 248, 0.16)';
+    const rayColor = isLight ? 'rgba(239, 68, 68, 0.08)' : 'rgba(250, 204, 21, 0.08)';
+    return (
+      <>
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `radial-gradient(${dotColor} 1.6px, transparent 1.6px)`,
+            backgroundSize: '14px 14px',
+          }}
+        />
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <g fill={rayColor}>
+            <polygon points="0,0 240,0 0,210" />
+            <polygon points="1200,800 940,800 1200,560" />
+          </g>
+          <g
+            transform="translate(92 128) rotate(-14)"
+            fill={isLight ? '#FACC15' : '#FF3E8A'}
+            stroke={isLight ? '#111827' : '#FACC15'}
+            strokeWidth="3"
+            opacity="0.22"
+          >
+            <polygon points="0,-34 10,-11 35,-18 18,3 38,20 12,18 6,42 -8,19 -34,26 -17,4 -35,-14 -10,-12" />
+          </g>
+          <g
+            transform="translate(1095 660) rotate(12)"
+            fill={isLight ? '#38BDF8' : '#FACC15'}
+            stroke={isLight ? '#111827' : '#38BDF8'}
+            strokeWidth="3"
+            opacity="0.2"
+          >
+            <polygon points="0,-38 11,-12 38,-14 18,6 32,29 8,19 -4,40 -12,16 -38,20 -18,0 -33,-22 -9,-13" />
+          </g>
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'street-cartoon') {
+    const speckle = isLight ? 'rgba(24, 24, 27, 0.08)' : 'rgba(163, 230, 53, 0.09)';
+    return (
+      <>
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `radial-gradient(${speckle} 1.25px, transparent 1.25px)`,
+            backgroundSize: '20px 20px',
+          }}
+        />
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <g transform="translate(88 156) rotate(-12)" opacity={isLight ? '0.24' : '0.22'}>
+            <rect
+              x="-26"
+              y="-26"
+              width="52"
+              height="52"
+              rx="14"
+              fill={isLight ? '#84CC16' : '#A3E635'}
+              stroke={isLight ? '#18181B' : '#09090B'}
+              strokeWidth="4"
+            />
+            <path d="M-8 0 L-2 6 L10 -8" fill="none" stroke="#18181B" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+          <g transform="translate(1110 155) rotate(18)" opacity={isLight ? '0.22' : '0.22'}>
+            <path
+              d="M6 -34 L-16 2 H2 L-6 34 L22 -4 H4 Z"
+              fill="#FF5C35"
+              stroke={isLight ? '#18181B' : '#FAFAFA'}
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+          </g>
+          <g transform="translate(1060 680) rotate(-8)" opacity={isLight ? '0.2' : '0.2'}>
+            <circle cx="0" cy="0" r="28" fill="#8B5CF6" stroke={isLight ? '#18181B' : '#A3E635'} strokeWidth="4" />
+            <path d="M-10 -6 h4 v4 h-4 z M6 -6 h4 v4 h-4 z M-10 6 Q0 16 10 6" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" />
+          </g>
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'y2k-chrome') {
+    const lineColor = isLight ? 'rgba(255, 255, 255, 0.55)' : 'rgba(56, 189, 248, 0.16)';
+    return (
+      <>
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="y2k-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.32" />
+              <stop offset="50%" stopColor="#E879F9" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.28" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="180" cy="140" rx="220" ry="72" transform="rotate(-18 180 140)" fill="none" stroke="url(#y2k-ring)" strokeWidth="2.5" />
+          <ellipse cx="1020" cy="650" rx="260" ry="86" transform="rotate(-14 1020 650)" fill="none" stroke="url(#y2k-ring)" strokeWidth="2.5" />
+          <g fill={lineColor}>
+            <path d="M110 92 Q114 114 136 118 Q114 122 110 144 Q106 122 84 118 Q106 114 110 92 Z" />
+            <path d="M1080 132 Q1083 148 1099 151 Q1083 154 1080 170 Q1077 154 1061 151 Q1077 148 1080 132 Z" />
+            <path d="M990 618 Q994 640 1016 644 Q994 648 990 670 Q986 648 964 644 Q986 640 990 618 Z" />
+          </g>
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'digital-nostalgia') {
+    const patternStyle: CSSProperties = isLight
+      ? {
+          backgroundImage:
+            'linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px)',
+          backgroundSize: '18px 18px',
+        }
+      : {
+          backgroundImage: 'linear-gradient(to bottom, rgba(0, 229, 163, 0.08) 1px, transparent 1px)',
+          backgroundSize: '100% 4px',
+        };
+    return (
+      <>
+        <div className="fixed inset-0 -z-10 pointer-events-none" aria-hidden="true" style={patternStyle} />
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          shapeRendering="crispEdges"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <g opacity={isLight ? '0.18' : '0.16'} fill="none" stroke={isLight ? '#FFFFFF' : '#00E5A3'} strokeWidth="2">
+            <rect x="44" y="96" width="110" height="72" />
+            <line x1="44" y1="112" x2="154" y2="112" />
+            <rect x="1040" y="610" width="118" height="80" />
+            <line x1="1040" y1="626" x2="1158" y2="626" />
+          </g>
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'rpg-quest') {
+    const lineColor = isLight ? 'rgba(154, 116, 55, 0.22)' : 'rgba(200, 155, 60, 0.16)';
+    return (
+      <>
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <g fill="none" stroke={lineColor} strokeWidth="1.5">
+            <circle cx="600" cy="400" r="290" strokeDasharray="6 8" />
+            <circle cx="600" cy="400" r="330" />
+            <polygon points="600,60 618,90 600,120 582,90" />
+            <polygon points="600,680 618,710 600,740 582,710" />
+            <rect x="28" y="28" width="1144" height="744" rx="14" />
+          </g>
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'japanese-editorial') {
+    const ink = isLight ? 'rgba(28, 25, 23, 0.12)' : 'rgba(239, 233, 221, 0.1)';
+    const seal = isLight ? 'rgba(214, 54, 38, 0.18)' : 'rgba(225, 75, 59, 0.22)';
+    return (
+      <>
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <line x1="72" y1="0" x2="72" y2="800" stroke={ink} strokeWidth="1" />
+          <line x1="1128" y1="0" x2="1128" y2="800" stroke={ink} strokeWidth="1" />
+          <line x1="0" y1="120" x2="1200" y2="120" stroke={ink} strokeWidth="1" />
+          <circle cx="1076" cy="178" r="24" fill={seal} />
+          <rect x="1062" y="164" width="28" height="28" fill="none" stroke={seal} strokeWidth="1.5" />
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'sketchbook') {
+    const ruleLine = isLight ? 'rgba(59, 130, 246, 0.14)' : 'rgba(148, 163, 184, 0.1)';
+    const marginLine = isLight ? 'rgba(239, 68, 68, 0.18)' : 'rgba(56, 189, 248, 0.14)';
+    const doodleInk = isLight ? 'rgba(30, 41, 59, 0.2)' : 'rgba(226, 232, 240, 0.18)';
+    return (
+      <>
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `linear-gradient(to bottom, ${ruleLine} 1px, transparent 1px)`,
+            backgroundSize: '100% 28px',
+          }}
+        />
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <line x1="76" y1="0" x2="76" y2="800" stroke={marginLine} strokeWidth="2" />
+          <g fill="none" stroke={doodleInk} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M1070 130 l28 -14 l26 15 l0 30 l-28 14 l-26 -15 z M1070 130 l26 15 l28 -14 M1096 145 l0 30" />
+            <path d="M1050 650 q36 -26 68 4 m-10 -14 l12 15 l-18 4" />
+            <path d="M110 675 l8 -18 l8 18 l18 2 l-14 13 l4 18 l-16 -10 l-16 10 l4 -18 l-14 -13 z" />
+          </g>
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'blueprint-studio') {
+    const minor = isLight ? 'rgba(29, 78, 216, 0.08)' : 'rgba(56, 189, 248, 0.08)';
+    const major = isLight ? 'rgba(29, 78, 216, 0.15)' : 'rgba(56, 189, 248, 0.16)';
+    const ink = isLight ? 'rgba(29, 78, 216, 0.2)' : 'rgba(34, 211, 238, 0.2)';
+    return (
+      <>
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `linear-gradient(to right, ${major} 1px, transparent 1px), linear-gradient(to bottom, ${major} 1px, transparent 1px), linear-gradient(to right, ${minor} 1px, transparent 1px), linear-gradient(to bottom, ${minor} 1px, transparent 1px)`,
+            backgroundSize: '120px 120px, 120px 120px, 24px 24px, 24px 24px',
+          }}
+        />
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <g fill="none" stroke={ink} strokeWidth="1.5">
+            <rect x="24" y="24" width="1152" height="752" />
+            <circle cx="1068" cy="176" r="56" strokeDasharray="4 4" />
+            <line x1="996" y1="176" x2="1140" y2="176" />
+            <line x1="1068" y1="104" x2="1068" y2="248" />
+            <path d="M90 660 L146 628 L202 660 L202 724 L146 756 L90 724 Z" />
+            <path d="M90 660 L146 692 L202 660 M146 692 L146 756" strokeDasharray="3 3" />
+          </g>
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'industrial') {
+    const dot = isLight ? 'rgba(17, 24, 39, 0.11)' : 'rgba(255, 255, 255, 0.07)';
+    const stripe = isLight ? 'rgba(255, 90, 31, 0.16)' : 'rgba(255, 90, 31, 0.18)';
+    return (
+      <>
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `radial-gradient(${dot} 1.2px, transparent 1.2px)`,
+            backgroundSize: '18px 18px',
+          }}
+        />
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <g fill={stripe}>
+            <polygon points="0,786 24,786 12,800 -12,800" />
+            <polygon points="40,786 64,786 52,800 28,800" />
+            <polygon points="80,786 104,786 92,800 68,800" />
+            <polygon points="1096,0 1120,0 1108,14 1084,14" />
+            <polygon points="1136,0 1160,0 1148,14 1124,14" />
+            <polygon points="1176,0 1200,0 1188,14 1164,14" />
+          </g>
+        </svg>
+        {glowOverlay}
+      </>
+    );
+  }
+
+  if (theme === 'risograph') {
+    const grain = isLight ? 'rgba(23, 37, 84, 0.08)' : 'rgba(165, 180, 252, 0.09)';
+    return (
+      <>
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `radial-gradient(${grain} 1px, transparent 1px)`,
+            backgroundSize: '12px 12px',
+          }}
+        />
+        <svg
+          viewBox="0 0 1200 800"
+          preserveAspectRatio="xMidYMid slice"
+          className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <circle cx="110" cy="148" r="78" fill={isLight ? 'rgba(255, 94, 91, 0.16)' : 'rgba(255, 107, 107, 0.18)'} />
+          <circle cx="136" cy="172" r="64" fill={isLight ? 'rgba(13, 148, 136, 0.15)' : 'rgba(94, 234, 212, 0.15)'} />
+          <rect
+            x="1010"
+            y="590"
+            width="120"
+            height="120"
+            transform="rotate(16 1070 650)"
+            fill={isLight ? 'rgba(30, 58, 138, 0.12)' : 'rgba(94, 234, 212, 0.12)'}
+          />
+          <rect
+            x="1032"
+            y="608"
+            width="120"
+            height="120"
+            transform="rotate(16 1092 668)"
+            fill={isLight ? 'rgba(255, 94, 91, 0.14)' : 'rgba(255, 107, 107, 0.15)'}
+          />
+        </svg>
         {glowOverlay}
       </>
     );

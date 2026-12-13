@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {Check, Moon, Palette, Settings, Sun} from 'lucide-react';
-import {GLASS_PRESETS, getGlassLabel, getThemeDefinition, THEMES} from '../data/themes';
+import {GLASS_PRESETS, getGlassLabel, getThemeDefinition, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
 import {F2L_THEME_SHEET_EVENT, useF2LPWA} from '../hooks/usePwa';
 import type {ColorMode, PageId, ThemeId} from '../types';
 import {BrandLogo} from './BrandLogo';
@@ -257,53 +257,61 @@ export function Header({
                   </div>
                 </div>
 
-                <div className="pt-1.5 border-t t-divider space-y-1.5">
-                  <div className="px-1 text-[11px] font-semibold t-muted">Themes</div>
-                  <div className="theme-grid-2">
-                    {THEMES.map(item => {
-                      const selected = item.id === theme;
-                      const pal = item.palettes[colorMode];
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={selected}
-                          onClick={() => {
-                            onSelectTheme(item.id);
-                            setMenuOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
-                            selected ? 't-btn-accent-soft font-semibold' : 't-well-btn bg-transparent'
-                          }`}
-                          style={{
-                            borderRadius: 'var(--t-radius-btn)',
-                            color: selected ? 'var(--t-accent-soft-text)' : 'var(--t-text)',
-                          }}
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <span className="flex items-center -space-x-1 shrink-0">
-                              <span
-                                className="w-3.5 h-3.5 rounded-full border border-black/25"
-                                style={{backgroundColor: pal.canvas}}
-                              />
-                              <span
-                                className="w-3.5 h-3.5 rounded-full border border-black/25"
-                                style={{backgroundColor: pal.surface}}
-                              />
-                              <span
-                                className="w-3.5 h-3.5 rounded-full border border-black/25"
-                                style={{backgroundColor: pal.accent}}
-                              />
+                {[
+                  {label: 'New 10', items: NEW_THEMES},
+                  {label: 'Original 12', items: ORIGINAL_THEMES},
+                ].map(section => (
+                  <div key={section.label} className="pt-1.5 border-t t-divider space-y-1.5">
+                    <div className="px-1 flex items-center justify-between text-[11px] font-semibold t-muted">
+                      <span>{section.label}</span>
+                      <span className="font-mono tabular-nums opacity-75">{section.items.length}</span>
+                    </div>
+                    <div className="theme-grid-2">
+                      {section.items.map(item => {
+                        const selected = item.id === theme;
+                        const pal = item.palettes[colorMode];
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={selected}
+                            onClick={() => {
+                              onSelectTheme(item.id);
+                              setMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                              selected ? 't-btn-accent-soft font-semibold' : 't-well-btn bg-transparent'
+                            }`}
+                            style={{
+                              borderRadius: 'var(--t-radius-btn)',
+                              color: selected ? 'var(--t-accent-soft-text)' : 'var(--t-text)',
+                            }}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span className="flex items-center -space-x-1 shrink-0">
+                                <span
+                                  className="w-3.5 h-3.5 rounded-full border border-black/25"
+                                  style={{backgroundColor: pal.canvas}}
+                                />
+                                <span
+                                  className="w-3.5 h-3.5 rounded-full border border-black/25"
+                                  style={{backgroundColor: pal.surface}}
+                                />
+                                <span
+                                  className="w-3.5 h-3.5 rounded-full border border-black/25"
+                                  style={{backgroundColor: pal.accent}}
+                                />
+                              </span>
+                              <span className="truncate">{item.name}</span>
                             </span>
-                            <span className="truncate">{item.name}</span>
-                          </span>
-                          {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
-                        </button>
-                      );
-                    })}
+                            {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                ))}
               </div>
             )}
           </div>

@@ -47,8 +47,8 @@ describe('reconstructed F2L Flow data and domain logic', () => {
     expect(altArrays).toBe(164);
   });
 
-  it('preserves all 12 themes and 6 notation groups', () => {
-    expect(THEMES).toHaveLength(12);
+  it('preserves all 12 original themes, 10 new themes, and 6 notation groups', () => {
+    expect(THEMES).toHaveLength(22);
     expect(THEMES.map(t => t.name)).toEqual([
       'Studio',
       'Pitch Obsidian',
@@ -62,6 +62,16 @@ describe('reconstructed F2L Flow data and domain logic', () => {
       'Solar Amber',
       'Sakura Ink',
       'Nordic Slate',
+      'Comic Book',
+      'Street Cartoon',
+      'Y2K Chrome',
+      'Digital Nostalgia',
+      'RPG Quest',
+      'Japanese Editorial',
+      'Sketchbook',
+      'Blueprint Studio',
+      'Industrial',
+      'Risograph',
     ]);
     for (const theme of THEMES) {
       expect(theme.palettes.light).toBeTruthy();

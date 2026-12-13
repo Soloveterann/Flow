@@ -22,6 +22,8 @@ export type MaskingMode = 'f2l-focus' | 'dim-ll' | 'full';
 
 export type CrossColor = 'white' | 'yellow' | 'green' | 'blue' | 'red' | 'orange';
 
+export type ThemeGroup = 'original' | 'new';
+
 export type ThemeId =
   | 'studio'
   | 'pitch-obsidian'
@@ -34,7 +36,17 @@ export type ThemeId =
   | 'matcha-paper'
   | 'solar-amber'
   | 'sakura-ink'
-  | 'nordic-slate';
+  | 'nordic-slate'
+  | 'comic-book'
+  | 'street-cartoon'
+  | 'y2k-chrome'
+  | 'digital-nostalgia'
+  | 'rpg-quest'
+  | 'japanese-editorial'
+  | 'sketchbook'
+  | 'blueprint-studio'
+  | 'industrial'
+  | 'risograph';
 
 export interface SlotAlgorithmData {
   algorithm: string;
@@ -63,20 +75,25 @@ export interface ThemePalette {
   surfacePreview?: string;
   well: string;
   border: string;
+  borderWidth?: string;
+  borderStyle?: 'solid' | 'dashed' | 'double';
   text: string;
   accent: string;
   ctaBg: string;
   ctaText: string;
+  ctaRadius?: string;
   radius: string;
   shadow?: string;
   titleBar?: string;
   titleBarText?: string;
+  fontDisplayPreview?: string;
 }
 
 export interface ThemeDefinition {
   id: ThemeId;
   name: string;
   tagline: string;
+  group: ThemeGroup;
   defaultMode: ColorMode;
   palettes: Record<ColorMode, ThemePalette>;
 }

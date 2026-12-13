@@ -18,6 +18,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register(workerUrl, {scope: appBase.pathname}).catch(error => {
     console.warn('F2L Flow could not enable offline support.', error);
   });
+} else if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.getRegistrations().then(regs => {
+    for (const reg of regs) void reg.unregister();
+  });
 }
 
 const splash = document.getElementById('f2l-boot-splash');

@@ -1,5 +1,5 @@
 import {Check, Moon, Sun} from 'lucide-react';
-import {GLASS_PRESETS, getGlassLabel, THEMES} from '../data/themes';
+import {GLASS_PRESETS, getGlassLabel, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
 import {CROSS_COLORS} from '../domain/cube';
 import type {AppState, ColorMode, CrossColor, MaskingMode, PracticeOrder, ThemeId} from '../types';
 import {PwaSettingsInstallCard} from '../components/PwaOverlays';
@@ -155,97 +155,117 @@ export function SettingsPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {THEMES.map(item => {
-              const selected = state.theme === item.id;
-              const pal = item.palettes[state.colorMode];
-              const cardBg = glassActive
-                ? `color-mix(in srgb, ${pal.surface} ${previewAlphaPct}%, transparent)`
-                : pal.surface;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onChangeTheme(item.id)}
-                  aria-pressed={selected}
-                  className={`group text-left p-3 transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
-                    selected ? 't-btn-accent-soft' : 't-well'
-                  }`}
-                  style={{
-                    borderRadius: 'var(--t-radius-well)',
-                    boxShadow: selected ? '0 0 0 2px var(--t-accent)' : 'inset 0 0 0 1px var(--t-border)',
-                  }}
-                >
-                  <div
-                    className="w-full h-24 p-2.5 flex flex-col justify-between overflow-hidden relative"
-                    style={{
-                      backgroundColor: pal.canvas,
-                      borderRadius: pal.radius,
-                      border: `1px solid ${pal.border}`,
-                      backgroundImage:
-                        pal.canvasPreviewBg ||
-                        (glassActive ? `radial-gradient(circle at 22% 20%, ${pal.accent}44, transparent 58%)` : undefined),
-                      backgroundSize: pal.canvasPreviewSize,
-                    }}
-                  >
-                    <div
-                      className="w-full flex-1 p-2 flex flex-col justify-between relative overflow-hidden"
+          {[
+            {id: 'new', title: 'New 10 — Signature Themes', items: NEW_THEMES},
+            {id: 'original', title: 'Original 12', items: ORIGINAL_THEMES},
+          ].map(group => (
+            <div key={group.id} className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider t-muted">{group.title}</h3>
+                <span className="text-[11px] font-mono tabular-nums t-muted">{group.items.length} themes</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {group.items.map(item => {
+                  const selected = state.theme === item.id;
+                  const pal = item.palettes[state.colorMode];
+                  const cardBg = glassActive
+                    ? `color-mix(in srgb, ${pal.surface} ${previewAlphaPct}%, transparent)`
+                    : pal.surfacePreview || pal.surface;
+                  const ctaBg = pal.ctaBg;
+                  const borderSpec = `${pal.borderWidth || '1.5px'} ${pal.borderStyle || 'solid'} ${pal.border}`;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onChangeTheme(item.id)}
+                      aria-pressed={selected}
+                      className={`group text-left p-3 transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
+                        selected ? 't-btn-accent-soft' : 't-well'
+                      }`}
                       style={{
-                        backgroundColor: cardBg,
-                        backdropFilter: glassActive ? 'blur(8px) saturate(1.4)' : undefined,
-                        border: `1.5px solid ${pal.border}`,
-                        borderRadius: pal.radius,
-                        boxShadow:
-                          [pal.shadow, glassActive ? 'inset 0 1px 0 rgba(255,255,255,0.45)' : null]
-                            .filter(Boolean)
-                            .join(', ') || 'none',
+                        borderRadius: 'var(--t-radius-well)',
+                        boxShadow: selected ? '0 0 0 2px var(--t-accent)' : 'inset 0 0 0 1px var(--t-border)',
                       }}
                     >
-                      {pal.titleBar && (
-                        <div className="absolute top-0 inset-x-0 h-1.5" style={{backgroundColor: pal.titleBar}} />
-                      )}
-                      <div className="flex items-center justify-between gap-1 pt-0.5">
-                        <span className="text-[10px] font-bold tracking-tight" style={{color: pal.text}}>
-                          F2L-1
-                        </span>
-                        <span className="w-2 h-2 rounded-full" style={{backgroundColor: pal.accent}} />
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="space-y-1 flex-1">
-                          <div className="h-1.5 w-3/4 rounded-full opacity-35" style={{backgroundColor: pal.text}} />
-                          <div className="h-1.5 w-1/2 rounded-full opacity-20" style={{backgroundColor: pal.text}} />
-                        </div>
-                        <span
-                          className="px-1.5 py-0.5 text-[8px] font-bold leading-none"
-                          style={{backgroundColor: pal.ctaBg, color: pal.ctaText, borderRadius: pal.radius}}
-                        >
-                          Go
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-0.5">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span
-                        className="text-xs font-bold truncate"
-                        style={{color: selected ? 'var(--t-accent-soft-text)' : 'var(--t-text)'}}
+                      <div
+                        className="w-full h-24 p-2.5 flex flex-col justify-between overflow-hidden relative"
+                        style={{
+                          backgroundColor: pal.canvas,
+                          borderRadius: pal.radius,
+                          border: `1px solid ${pal.border}`,
+                          backgroundImage:
+                            pal.canvasPreviewBg ||
+                            (glassActive ? `radial-gradient(circle at 22% 20%, ${pal.accent}44, transparent 58%)` : undefined),
+                          backgroundSize: pal.canvasPreviewSize,
+                        }}
                       >
-                        {item.name}
-                      </span>
-                      {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
-                    </div>
-                    <p
-                      className="text-[11px] leading-snug line-clamp-2"
-                      style={{color: selected ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)'}}
-                    >
-                      {item.tagline}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                        <div
+                          className="w-full flex-1 p-2 flex flex-col justify-between relative overflow-hidden"
+                          style={{
+                            background: cardBg,
+                            backdropFilter: glassActive ? 'blur(8px) saturate(1.4)' : undefined,
+                            border: borderSpec,
+                            borderRadius: pal.radius,
+                            boxShadow:
+                              [pal.shadow, glassActive ? 'inset 0 1px 0 rgba(255,255,255,0.45)' : null]
+                                .filter(Boolean)
+                                .join(', ') || 'none',
+                          }}
+                        >
+                          {pal.titleBar && (
+                            <div className="absolute top-0 inset-x-0 h-1.5" style={{background: pal.titleBar}} />
+                          )}
+                          <div className="flex items-center justify-between gap-1 pt-0.5">
+                            <span
+                              className="text-[10px] font-bold tracking-tight"
+                              style={{color: pal.text, fontFamily: pal.fontDisplayPreview}}
+                            >
+                              F2L-1
+                            </span>
+                            <span className="w-2 h-2 rounded-full" style={{backgroundColor: pal.accent}} />
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="space-y-1 flex-1">
+                              <div className="h-1.5 w-3/4 rounded-full opacity-35" style={{backgroundColor: pal.text}} />
+                              <div className="h-1.5 w-1/2 rounded-full opacity-20" style={{backgroundColor: pal.text}} />
+                            </div>
+                            <span
+                              className="px-1.5 py-0.5 text-[8px] font-bold leading-none"
+                              style={{
+                                background: ctaBg,
+                                color: pal.ctaText,
+                                borderRadius: pal.ctaRadius || pal.radius,
+                              }}
+                            >
+                              Go
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span
+                            className="text-xs font-bold truncate"
+                            style={{color: selected ? 'var(--t-accent-soft-text)' : 'var(--t-text)'}}
+                          >
+                            {item.name}
+                          </span>
+                          {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        </div>
+                        <p
+                          className="text-[11px] leading-snug line-clamp-2"
+                          style={{color: selected ? 'var(--t-accent-soft-text)' : 'var(--t-text-muted)'}}
+                        >
+                          {item.tagline}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </details>
 

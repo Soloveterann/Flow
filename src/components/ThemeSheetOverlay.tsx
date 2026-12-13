@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {GLASS_PRESETS, getGlassLabel, THEMES} from '../data/themes';
+import {GLASS_PRESETS, getGlassLabel, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
 import {F2L_THEME_SHEET_EVENT} from '../hooks/usePwa';
 import type {ColorMode, ThemeId} from '../types';
 
@@ -131,48 +131,56 @@ export function ThemeSheetOverlay({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="px-0.5 text-xs font-semibold t-muted">Themes</div>
-            <div className="theme-grid-2">
-              {THEMES.map(item => {
-                const active = item.id === theme;
-                const pal = item.palettes[colorMode];
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onSelectTheme(item.id)}
-                    className={`flex items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs cursor-pointer ${
-                      active ? 't-btn-accent-soft font-semibold' : 't-well-btn'
-                    }`}
-                    style={{
-                      borderRadius: 'var(--t-radius-btn)',
-                      color: active ? 'var(--t-accent-soft-text)' : 'var(--t-text)',
-                    }}
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span className="flex items-center -space-x-1 shrink-0">
-                        <span
-                          className="w-3 h-3 rounded-full border border-black/25"
-                          style={{backgroundColor: pal.canvas}}
-                        />
-                        <span
-                          className="w-3 h-3 rounded-full border border-black/25"
-                          style={{backgroundColor: pal.surface}}
-                        />
-                        <span
-                          className="w-3 h-3 rounded-full border border-black/25"
-                          style={{backgroundColor: pal.accent}}
-                        />
+          {[
+            {label: 'New 10', items: NEW_THEMES},
+            {label: 'Original 12', items: ORIGINAL_THEMES},
+          ].map(section => (
+            <div key={section.label} className="space-y-1.5">
+              <div className="px-0.5 flex items-center justify-between text-xs font-semibold t-muted">
+                <span>{section.label}</span>
+                <span className="font-mono tabular-nums opacity-75">{section.items.length}</span>
+              </div>
+              <div className="theme-grid-2">
+                {section.items.map(item => {
+                  const active = item.id === theme;
+                  const pal = item.palettes[colorMode];
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelectTheme(item.id)}
+                      className={`flex items-center justify-between gap-2 px-2.5 py-2.5 text-left text-xs cursor-pointer ${
+                        active ? 't-btn-accent-soft font-semibold' : 't-well-btn'
+                      }`}
+                      style={{
+                        borderRadius: 'var(--t-radius-btn)',
+                        color: active ? 'var(--t-accent-soft-text)' : 'var(--t-text)',
+                      }}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="flex items-center -space-x-1 shrink-0">
+                          <span
+                            className="w-3 h-3 rounded-full border border-black/25"
+                            style={{backgroundColor: pal.canvas}}
+                          />
+                          <span
+                            className="w-3 h-3 rounded-full border border-black/25"
+                            style={{backgroundColor: pal.surface}}
+                          />
+                          <span
+                            className="w-3 h-3 rounded-full border border-black/25"
+                            style={{backgroundColor: pal.accent}}
+                          />
+                        </span>
+                        <span className="truncate">{item.name}</span>
                       </span>
-                      <span className="truncate">{item.name}</span>
-                    </span>
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       </div>
     </div>
