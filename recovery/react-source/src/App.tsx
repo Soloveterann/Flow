@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { F2L_CASES } from "./data/cases";
-import { SLOTS } from "./data/slots";
+import { F2L_SLOTS } from "./data/slots";
 import { loadPreferences, savePreferences } from "./domain/storage";
 import type { AppSection, RecoveredPreferences, SlotName } from "./domain/types";
 
@@ -99,7 +99,7 @@ export default function App() {
               </select>
             </div>
             <div className="slot-picker" aria-label="Choose slot">
-              {SLOTS.map((slot) => <button key={slot} className={state.selectedSlot === slot ? "selected" : ""} onClick={() => update({ selectedSlot: slot as SlotName })}>{slot}</button>)}
+              {F2L_SLOTS.map((slot) => <button key={slot} className={state.selectedSlot === slot ? "selected" : ""} onClick={() => update({ selectedSlot: slot as SlotName })}>{slot}</button>)}
             </div>
             <div className="case-layout">
               <div className="case-list">
