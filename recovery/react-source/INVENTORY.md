@@ -50,3 +50,8 @@ The bundled HTML includes a small initial UI seed object. A parsed copy is store
 4. Rebuild case library and learning/progress views.
 5. Rebuild practice session, timer, metronome and drills.
 6. Rebuild themes, settings, PWA and offline support.
+
+
+## Data recovery update
+
+The complete 41-case array has now been extracted into `src/data/cases.ts`, including all four slot definitions per case, algorithms, alternatives, setup moves and group labels. The exact four-slot order is in `src/data/slots.ts`, notation reference entries are in `src/data/notation.ts`, and the initial application state is in `src/state/default-state.ts`. State and persistence behaviour are documented in `STATE-MODEL.md`.
