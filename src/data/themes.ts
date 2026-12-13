@@ -25,6 +25,13 @@ export const THEME_IDS: ThemeId[] = [
   'risograph',
 ];
 
+/** Hard-edged themes whose look depends on opaque surfaces; Liquid Glass is ignored for them. */
+const SOLID_THEME_IDS: ReadonlySet<ThemeId> = new Set<ThemeId>(['retro-os', 'violet-brutalist', 'digital-nostalgia']);
+
+export function isSolidTheme(theme: ThemeId): boolean {
+  return SOLID_THEME_IDS.has(theme);
+}
+
 export const GLASS_PRESETS: GlassPreset[] = [
   {id: 'off', label: 'Off', value: 0},
   {id: 'matte', label: 'Matte', value: 35},
@@ -651,7 +658,7 @@ export const THEMES: ThemeDefinition[] = [
         shadow: 'inset 1.5px 1.5px 0 #FFFFFF, inset -1.5px -1.5px 0 #808080',
         titleBar: 'linear-gradient(90deg, #0A246A 0%, #3A6EA5 100%)',
         titleBarText: '#FFFFFF',
-        fontDisplayPreview: '"Silkscreen", monospace',
+        fontDisplayPreview: '"Pixelify Sans", monospace',
       },
       dark: {
         canvas: '#0A111A',
@@ -668,7 +675,7 @@ export const THEMES: ThemeDefinition[] = [
         shadow: 'inset 1px 1px 0 rgba(0,229,163,0.25), 0 0 0 1px #060B12',
         titleBar: 'linear-gradient(90deg, #065F46 0%, #0D9488 100%)',
         titleBarText: '#ECFEFF',
-        fontDisplayPreview: '"Silkscreen", monospace',
+        fontDisplayPreview: '"Pixelify Sans", monospace',
       },
     },
   },

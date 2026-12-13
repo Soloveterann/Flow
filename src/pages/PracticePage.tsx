@@ -97,6 +97,7 @@ export function PracticePage({
   const picked = state.practice.pick || [];
 
   const [setupTab, setSetupTab] = useState<'drills' | 'picker'>('drills');
+  const [gradeFlash, setGradeFlash] = useState<{id: number; ok: boolean} | null>(null);
   const [pickerGroup, setPickerGroup] = useState('All groups');
   const [pickerQuery, setPickerQuery] = useState('');
   const [attemptData, setAttemptData] = useState(() => {
@@ -181,6 +182,7 @@ export function PracticePage({
 
   const gradeAttempt = (correct: boolean) => {
     if (correct && state.practice.assisted) return;
+    setGradeFlash(prev => ({id: (prev?.id ?? 0) + 1, ok: correct}));
     const ms = state.practice.timer && elapsedMs !== null ? elapsedMs : undefined;
     const sp = state.practice.timer && splitVal !== null ? splitVal : undefined;
     setElapsedMs(null);
@@ -916,20 +918,27 @@ export function PracticePage({
               {[1, 2, 3].map(n => (
                 <div
                   key={n}
-                  className={`h-2 rounded-full transition-colors ${n <= streak ? 't-progress-fill' : 't-progress-track'}`}
+                  className={`h-2 rounded-full transition-colors ${n <= streak ? 't-progress-fill fx-pip-on' : 't-progress-track'}`}
                 />
               ))}
             </div>
           </div>
 
           <div className="space-y-3 pt-1">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 relative">
+              {gradeFlash ? (
+                <span
+                  key={gradeFlash.id}
+                  className={`fx-grade-burst ${gradeFlash.ok ? 'is-ok' : 'is-bad'}`}
+                  aria-hidden="true"
+                />
+              ) : null}
               <button
                 type="button"
                 disabled={state.practice.assisted}
                 onClick={() => gradeAttempt(true)}
                 title={state.practice.assisted ? 'Start a new attempt first' : 'Mark attempt correct (1 or Enter)'}
-                className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-sm font-semibold bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-600/35 hover:bg-emerald-600/25 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                className="fx-grade fx-grade-ok inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-sm font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 style={{borderRadius: 'var(--t-radius-btn)'}}
               >
                 <Check className="w-4 h-4" />
@@ -939,7 +948,7 @@ export function PracticePage({
                 type="button"
                 onClick={() => gradeAttempt(false)}
                 title="Mark attempt incorrect (2)"
-                className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-sm font-semibold bg-rose-600/15 text-rose-700 dark:text-rose-300 ring-1 ring-rose-600/35 hover:bg-rose-600/25 transition-colors cursor-pointer"
+                className="fx-grade fx-grade-bad inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-sm font-semibold cursor-pointer"
                 style={{borderRadius: 'var(--t-radius-btn)'}}
               >
                 <X className="w-4 h-4" />

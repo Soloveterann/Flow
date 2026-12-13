@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {Check, Moon, Palette, Settings, Sun} from 'lucide-react';
-import {GLASS_PRESETS, getGlassLabel, getThemeDefinition, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
+import {GLASS_PRESETS, getGlassLabel, getThemeDefinition, isSolidTheme, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
 import {F2L_THEME_SHEET_EVENT, useF2LPWA} from '../hooks/usePwa';
 import type {ColorMode, PageId, ThemeId} from '../types';
 import {BrandLogo} from './BrandLogo';
@@ -74,7 +74,7 @@ export function Header({
   currentPage,
   theme,
   colorMode,
-  glassLevel,
+  glassLevel: rawGlassLevel,
   onNavigate,
   onSelectTheme,
   onSelectColorMode,
@@ -87,6 +87,8 @@ export function Header({
 
   const themeDef = getThemeDefinition(theme);
   const palette = themeDef.palettes[colorMode];
+  const solid = isSolidTheme(theme);
+  const glassLevel = solid ? 0 : rawGlassLevel;
   const glassLabel = getGlassLabel(glassLevel);
 
   useEffect(() => {
@@ -215,11 +217,14 @@ export function Header({
                   </button>
                 </div>
 
-                <div className="t-well p-2.5 space-y-2">
+                <div
+                  className={`t-well p-2.5 space-y-2 ${solid ? 'opacity-50 pointer-events-none' : ''}`}
+                  aria-disabled={solid}
+                >
                   <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="font-semibold t-text">Liquid Glass</span>
                     <span className="font-mono tabular-nums t-muted">
-                      {glassLabel} · {glassLevel}%
+                      {solid ? 'Solid in this theme' : `${glassLabel} · ${glassLevel}%`}
                     </span>
                   </div>
                   <input

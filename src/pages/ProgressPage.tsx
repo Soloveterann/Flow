@@ -1,8 +1,12 @@
-import {useMemo} from 'react';
+import {useMemo, useState} from 'react';
 import {F2L_CASES} from '../data/cases';
 import {makeSlotKey, SLOTS} from '../data/slots';
 import type {AppState, SlotName} from '../types';
+import {Flame, Target, Timer, Trophy} from 'lucide-react';
 import {AnimNum} from '../components/AnimNum';
+import {ActivityHeatmap} from '../components/ActivityHeatmap';
+import {ProgressRing} from '../components/ProgressRing';
+import {computeStreak, countsByDay} from '../domain/activity';
 
 const SLOT_SHORT_LABELS: Record<SlotName, string> = {
   'Front Right': 'FR',
@@ -32,10 +36,19 @@ export function ProgressPage({
   const attempts = state.attempts || 0;
   const correct = state.correct || 0;
   const accuracy = attempts ? Math.round((correct / attempts) * 100) : null;
-  const elapsed = state.elapsed || [];
+  const elapsed = useMemo(() => {
+    const fromHistory = (state.history || [])
+      .map(h => h.durationMs)
+      .filter((v): v is number => typeof v === 'number' && v > 0);
+    return fromHistory.length ? fromHistory : state.elapsed || [];
+  }, [state.history, state.elapsed]);
   const avgSec = elapsed.length ? (elapsed.reduce((sum, v) => sum + v, 0) / elapsed.length / 1000).toFixed(2) : null;
   const bestSec = elapsed.length ? (Math.min(...elapsed) / 1000).toFixed(2) : null;
   const history = state.history || [];
+  const dayCounts = useMemo(() => countsByDay(history), [history]);
+  const streak = useMemo(() => computeStreak(dayCounts), [dayCounts]);
+  const activeDays = dayCounts.size;
+  const [heatWeeks] = useState(() => (typeof window !== 'undefined' && window.innerWidth >= 900 ? 34 : 16));
 
   const timedRows = useMemo(() => {
     const map = new Map<number, {totals: number[]}>();
@@ -92,40 +105,63 @@ export function ProgressPage({
         )}
       </div>
 
-      <section className={`pg-kpis${avgSec ? ' has-time' : ''}`}>
-        <div className="t-card pr-kpi">
-          <div className="pr-kpi-val">
-            <AnimNum value={casesMastered} suffix="/41" />
-          </div>
-          <div className="pr-kpi-sub">
-            <span>Cases mastered</span>
-            <span className="font-mono tabular-nums">{slotsMastered}/164 slots</span>
-          </div>
-        </div>
+      <section className="t-card fx-pr-hero">
+        <ProgressRing
+          value={slotsMastered / 164}
+          size={148}
+          stroke={11}
+          label={`${slotsMastered} of 164 slots mastered`}
+        >
+          <span className="fx-pr-pct t-text">
+            <AnimNum value={Math.round((slotsMastered / 164) * 100)} suffix="%" />
+          </span>
+          <span className="text-[11px] t-muted font-mono tabular-nums">{slotsMastered}/164 slots</span>
+        </ProgressRing>
 
-        <div className="t-card pr-kpi">
-          <div className="pr-kpi-val">
-            {accuracy === null ? '—' : <AnimNum value={accuracy} suffix="%" />}
-          </div>
-          <div className="pr-kpi-sub">
-            <span>Accuracy</span>
-            <span className="font-mono tabular-nums">
-              {attempts > 0 ? `${correct}/${attempts}` : 'No solves yet'}
-            </span>
-          </div>
-        </div>
-
-        {avgSec && (
-          <div className="t-card pr-kpi">
-            <div className="pr-kpi-val">
-              <AnimNum value={Number(avgSec)} decimals={2} suffix="s" />
+        <div className="fx-pr-stats">
+          <div className="fx-stat">
+            <Trophy className="fx-stat-ico" aria-hidden="true" />
+            <div className="fx-stat-val t-text">
+              <AnimNum value={casesMastered} />
+              <span className="t-muted text-sm font-medium">/41</span>
             </div>
-            <div className="pr-kpi-sub">
-              <span>Avg solve time</span>
-              {bestSec && <span className="font-mono tabular-nums">Best {bestSec}s</span>}
+            <div className="fx-stat-lbl t-muted">Cases mastered</div>
+          </div>
+          <div className="fx-stat">
+            <Target className="fx-stat-ico" aria-hidden="true" />
+            <div className="fx-stat-val t-text">
+              {accuracy === null ? '—' : <AnimNum value={accuracy} suffix="%" />}
+            </div>
+            <div className="fx-stat-lbl t-muted">
+              {attempts > 0 ? `Accuracy · ${correct}/${attempts}` : 'Accuracy'}
             </div>
           </div>
-        )}
+          <div className={`fx-stat${streak.current > 0 ? ' fx-streak is-on' : ''}`}>
+            <Flame className="fx-stat-ico fx-flame" aria-hidden="true" />
+            <div className="fx-stat-val t-text">
+              <AnimNum value={streak.current} />
+              <span className="t-muted text-sm font-medium"> d</span>
+            </div>
+            <div className="fx-stat-lbl t-muted">Streak · best {streak.best}</div>
+          </div>
+          <div className="fx-stat">
+            <Timer className="fx-stat-ico" aria-hidden="true" />
+            <div className="fx-stat-val t-text">
+              {avgSec ? <AnimNum value={Number(avgSec)} decimals={2} suffix="s" /> : '—'}
+            </div>
+            <div className="fx-stat-lbl t-muted">{bestSec ? `Avg · best ${bestSec}s` : 'Avg solve time'}</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="t-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-semibold t-text">Practice activity</h2>
+          <span className="text-xs t-muted tabular-nums">
+            {history.length} reps · {activeDays} active day{activeDays === 1 ? '' : 's'}
+          </span>
+        </div>
+        <ActivityHeatmap counts={dayCounts} weeks={heatWeeks} />
       </section>
 
       <section className="pr-slots" aria-label="Mastery by slot angle">
@@ -155,7 +191,7 @@ export function ProgressPage({
         </div>
 
         <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-8 gap-2">
-          {F2L_CASES.map(c => {
+          {F2L_CASES.map((c, idx) => {
             const flags = SLOTS.map(s => !!mastered[makeSlotKey(c.case, s)]);
             const done = flags.filter(Boolean).length;
             const full = done === 4;
@@ -165,10 +201,10 @@ export function ProgressPage({
                 type="button"
                 onClick={() => onOpenCase(c.case)}
                 aria-label={`F2L ${c.case}, ${done} of 4 slots mastered`}
-                className={`p-2.5 text-left transition-colors cursor-pointer ${
+                className={`fx-cell p-2.5 text-left transition-colors cursor-pointer ${
                   full ? 't-btn-accent-soft' : 't-well-btn'
                 }`}
-                style={{borderRadius: 'var(--t-radius-well)'}}
+                style={{borderRadius: 'var(--t-radius-well)', animationDelay: `${Math.min(idx, 40) * 12}ms`}}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-bold font-mono tabular-nums">F2L-{c.case}</span>

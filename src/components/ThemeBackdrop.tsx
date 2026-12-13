@@ -126,12 +126,17 @@ export function ThemeBackdrop({theme, colorMode}: ThemeBackdropProps) {
 
     return (
       <>
-        <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden" aria-hidden="true">
+        <div
+          className="fixed inset-0 -z-10 pointer-events-none overflow-hidden"
+          aria-hidden="true"
+          style={{background: skyBands[0]}}
+        >
           <svg
             viewBox="0 0 160 90"
-            preserveAspectRatio="xMidYMid slice"
+            preserveAspectRatio="xMidYMax meet"
             shapeRendering="crispEdges"
-            className="w-full h-full block"
+            className="absolute bottom-0 left-0 block w-full h-auto"
+            style={{aspectRatio: '160 / 90'}}
           >
             <rect x="0" y="0" width="160" height="18" fill={skyBands[0]} />
             <rect x="0" y="18" width="160" height="16" fill={skyBands[1]} />
@@ -440,7 +445,6 @@ export function ThemeBackdrop({theme, colorMode}: ThemeBackdropProps) {
         >
           <line x1="72" y1="0" x2="72" y2="800" stroke={ink} strokeWidth="1" />
           <line x1="1128" y1="0" x2="1128" y2="800" stroke={ink} strokeWidth="1" />
-          <line x1="0" y1="120" x2="1200" y2="120" stroke={ink} strokeWidth="1" />
           <circle cx="1076" cy="178" r="24" fill={seal} />
           <rect x="1062" y="164" width="28" height="28" fill="none" stroke={seal} strokeWidth="1.5" />
         </svg>

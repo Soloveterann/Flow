@@ -5,6 +5,7 @@ import type {AppState, PageId} from '../types';
 import {AnimNum} from '../components/AnimNum';
 import {BrandLogo} from '../components/BrandLogo';
 import {CaseThumbnail} from '../components/CaseThumbnail';
+import {TodayPanel} from '../components/TodayPanel';
 
 export interface HomePageProps {
   state: AppState;
@@ -12,9 +13,10 @@ export interface HomePageProps {
   onOpenCase: (caseNo: number) => void;
   onResumePractice: () => void;
   onQuickStart: () => void;
+  onReview: (cases: number[]) => void;
 }
 
-export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQuickStart}: HomePageProps) {
+export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQuickStart, onReview}: HomePageProps) {
   const masteredCases = Array.from({length: 41}, (_, idx) => idx + 1).filter(cNo =>
     SLOTS.every(s => !!state.practice.mastered[makeSlotKey(cNo, s)]),
   ).length;
@@ -33,33 +35,34 @@ export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQui
       page: 'learn' as const,
       title: '41-Case Library & Notation',
       desc: '3D animations, algorithms, and notation guide.',
-      icon: <BookOpen className="w-4 h-4 t-accent" />,
+      icon: <BookOpen className="w-[18px] h-[18px]" />,
     },
     {
       page: 'practice' as const,
       title: 'Smart Case Drills',
       desc: 'Streak drills for every slot, back slots, or custom picks.',
-      icon: <Target className="w-4 h-4 t-accent" />,
+      icon: <Target className="w-[18px] h-[18px]" />,
     },
     {
       page: 'lookahead' as const,
       title: 'Scramble & Metronome',
       desc: 'Full 3×3 scrambles with a manual BPM metronome.',
-      icon: <Activity className="w-4 h-4 t-accent" />,
+      icon: <Activity className="w-[18px] h-[18px]" />,
     },
     {
       page: 'progress' as const,
       title: 'Weak-Spot Analytics',
       desc: 'Mastery matrix, weak cases, and solve times.',
-      icon: <BarChart3 className="w-4 h-4 t-accent" />,
+      icon: <BarChart3 className="w-[18px] h-[18px]" />,
     },
   ];
 
   return (
-    <div className="space-y-8">
-      <section className="t-card p-6 sm:p-8">
+    <div className="space-y-6 sm:space-y-8">
+      <section className="t-card fx-hero p-6 sm:p-8">
+        <span className="fx-hero-orb" aria-hidden="true" />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="space-y-3.5 max-w-xl">
+          <div className="space-y-3.5 max-w-xl fx-stagger">
             <BrandLogo variant="hero" />
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight t-text text-balance">
               Build faster, smoother F2L.
@@ -106,6 +109,8 @@ export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQui
           </div>
         </div>
       </section>
+
+      <TodayPanel state={state} onReview={onReview} onOpenCase={onOpenCase} />
 
       <section className="t-card p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -165,13 +170,16 @@ export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQui
             key={card.page}
             type="button"
             onClick={() => onNavigate(card.page)}
-            className="t-card t-card-interactive text-left p-5 space-y-1.5 cursor-pointer"
+            className="t-card t-card-interactive fx-feature text-left p-5 cursor-pointer"
           >
-            <div className="flex items-center gap-2">
+            <span className="fx-feature-icon" aria-hidden="true">
               {card.icon}
+            </span>
+            <span className="min-w-0 flex-1">
               <h3 className="text-base font-semibold t-text">{card.title}</h3>
-            </div>
-            <p className="text-sm t-muted">{card.desc}</p>
+              <p className="text-sm t-muted mt-0.5">{card.desc}</p>
+            </span>
+            <ArrowRight className="fx-feature-arrow w-4 h-4 t-muted" aria-hidden="true" />
           </button>
         ))}
       </section>

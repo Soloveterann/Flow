@@ -10,6 +10,7 @@ import {ThemeBackdrop} from './components/ThemeBackdrop';
 import {ThemeSheetOverlay} from './components/ThemeSheetOverlay';
 import {CaseDetailPage} from './pages/CaseDetailPage';
 import {HomePage} from './pages/HomePage';
+import {useCardSpotlight} from './hooks/useCardSpotlight';
 import {LearnListPage} from './pages/LearnListPage';
 import {LookaheadPage} from './pages/LookaheadPage';
 import {NotationGuidePage} from './pages/NotationGuidePage';
@@ -158,6 +159,8 @@ export function App() {
   };
 
   const activeDetailCase = state.learnDetail ? state.caseNo : 0;
+  useCardSpotlight();
+
   useEffect(() => {
     try {
       window.scrollTo({top: 0, left: 0, behavior: 'instant' as ScrollBehavior});
@@ -203,6 +206,7 @@ export function App() {
                 navigate('practice');
               }}
               onQuickStart={() => startPracticeSession('random')}
+              onReview={cases => startPracticeSession('selected', cases)}
             />
           )}
 

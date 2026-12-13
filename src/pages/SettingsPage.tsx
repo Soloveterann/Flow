@@ -1,5 +1,5 @@
 import {Check, Moon, Sun} from 'lucide-react';
-import {GLASS_PRESETS, getGlassLabel, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
+import {GLASS_PRESETS, getGlassLabel, isSolidTheme, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
 import {CROSS_COLORS} from '../domain/cube';
 import type {AppState, ColorMode, CrossColor, MaskingMode, PracticeOrder, ThemeId} from '../types';
 import {PwaSettingsInstallCard} from '../components/PwaOverlays';
@@ -29,9 +29,11 @@ export function SettingsPage({
   onChangeMasking,
   onResetJourney,
 }: SettingsPageProps) {
-  const glassLabel = getGlassLabel(state.glassLevel);
-  const previewAlphaPct = Math.round((0.94 - (state.glassLevel / 100) * 0.68) * 100);
-  const glassActive = state.glassLevel > 0;
+  const solidTheme = isSolidTheme(state.theme);
+  const glassLevel = solidTheme ? 0 : state.glassLevel;
+  const glassLabel = getGlassLabel(glassLevel);
+  const previewAlphaPct = Math.round((0.94 - (glassLevel / 100) * 0.68) * 100);
+  const glassActive = glassLevel > 0;
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -102,13 +104,13 @@ export function SettingsPage({
             </div>
           </div>
 
-          <div className="t-well p-4 space-y-3">
+          <div className={`t-well p-4 space-y-3 ${solidTheme ? 'opacity-50 pointer-events-none' : ''}`} aria-disabled={solidTheme}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold t-text">Liquid Glass Transparency</span>
                   <span className="text-xs font-mono tabular-nums t-accent font-semibold">
-                    {glassLabel} · {state.glassLevel}%
+                    {solidTheme ? 'Solid in this theme' : `${glassLabel} · ${glassLevel}%`}
                   </span>
                 </div>
                 <p className="text-[11px] t-muted mt-0.5">Adjust surface transparency from solid to clear.</p>
@@ -116,8 +118,8 @@ export function SettingsPage({
               <div className="inline-flex items-center gap-1">
                 {GLASS_PRESETS.map(preset => {
                   const active =
-                    (preset.value === 0 && state.glassLevel === 0) ||
-                    (preset.value > 0 && state.glassLevel > 0 && glassLabel === preset.label);
+                    (preset.value === 0 && glassLevel === 0) ||
+                    (preset.value > 0 && glassLevel > 0 && glassLabel === preset.label);
                   return (
                     <button
                       key={preset.id}
@@ -141,7 +143,7 @@ export function SettingsPage({
                 min={0}
                 max={100}
                 step={1}
-                value={state.glassLevel}
+                value={glassLevel}
                 onChange={ev => onChangeGlassLevel(Number(ev.target.value))}
                 aria-label="Liquid Glass transparency level"
                 className="t-glass-slider w-full block"

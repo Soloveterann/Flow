@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {GLASS_PRESETS, getGlassLabel, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
+import {GLASS_PRESETS, getGlassLabel, isSolidTheme, NEW_THEMES, ORIGINAL_THEMES} from '../data/themes';
 import {F2L_THEME_SHEET_EVENT} from '../hooks/usePwa';
 import type {ColorMode, ThemeId} from '../types';
 
@@ -15,12 +15,14 @@ export interface ThemeSheetOverlayProps {
 export function ThemeSheetOverlay({
   theme,
   colorMode,
-  glassLevel,
+  glassLevel: rawGlassLevel,
   onSelectTheme,
   onSelectColorMode,
   onChangeGlassLevel,
 }: ThemeSheetOverlayProps) {
   const [open, setOpen] = useState(false);
+  const solid = isSolidTheme(theme);
+  const glassLevel = solid ? 0 : rawGlassLevel;
   const label = getGlassLabel(glassLevel);
 
   useEffect(() => {
@@ -89,11 +91,11 @@ export function ThemeSheetOverlay({
             })}
           </div>
 
-          <div className="t-well p-3 space-y-2">
+          <div className={`t-well p-3 space-y-2 ${solid ? 'opacity-50 pointer-events-none' : ''}`} aria-disabled={solid}>
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold t-text">Liquid Glass</span>
               <span className="font-mono tabular-nums t-muted">
-                {label} · {glassLevel}%
+                {solid ? 'Solid in this theme' : `${label} · ${glassLevel}%`}
               </span>
             </div>
             <input

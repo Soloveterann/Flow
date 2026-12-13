@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
 import {makeSlotKey, SLOTS} from '../data/slots';
-import {buildGlassCssVars, clampGlassLevel, getThemeDefinition} from '../data/themes';
+import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} from '../data/themes';
 import {loadInitialState, saveState} from '../domain/storage';
 import type {
   AppState,
@@ -29,13 +29,14 @@ export function useAppState() {
     const def = getThemeDefinition(state.theme);
     root.setAttribute('data-theme', def.id);
     root.setAttribute('data-mode', state.colorMode);
-    root.setAttribute('data-glass', state.glassLevel === 0 ? 'off' : 'on');
+    const effectiveGlass = isSolidTheme(def.id) ? 0 : state.glassLevel;
+    root.setAttribute('data-glass', effectiveGlass === 0 ? 'off' : 'on');
     if (state.colorMode === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
-    const vars = buildGlassCssVars(state.glassLevel);
+    const vars = buildGlassCssVars(effectiveGlass);
     Object.keys(vars).forEach(key => {
       root.style.setProperty(key, vars[key]);
     });
