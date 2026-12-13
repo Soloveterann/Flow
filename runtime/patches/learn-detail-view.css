@@ -1,0 +1,80 @@
+/* F2L Flow — case detail screen. Uses only theme tokens so every theme/mode works. */
+.cd-screen{display:flex;flex-direction:column;gap:14px}
+.cd-header{display:flex;align-items:center;gap:12px}
+.cd-title{flex:1;min-width:0}
+.cd-h1{margin:0;font-size:1.625rem;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.cd-sub{margin:2px 0 0;font-size:.8125rem;font-weight:500}
+.cd-case-nav{display:flex;gap:8px}
+.cd-icon-btn{display:inline-grid;place-items:center;width:40px;height:40px;flex-shrink:0;padding:0;cursor:pointer;border-radius:var(--t-radius-btn);transition:opacity .15s,background-color .15s,transform .12s}
+.cd-icon-btn:disabled{opacity:.35;cursor:not-allowed}
+.cd-icon-btn.cd-ghost{background:transparent;color:var(--t-text-muted);border:0;width:36px;height:36px}
+.cd-icon-btn.cd-ghost:hover{background:var(--t-well)}
+.cd-icon-btn.cd-danger{color:#e11d48}
+.cd-icon-btn:active:not(:disabled),.cd-play:active:not(:disabled){transform:scale(.94)}
+
+.cd-seg{display:flex;gap:2px;padding:3px}
+.cd-seg-btn{flex:1;min-height:36px;padding:6px 10px;border:0;background:transparent;color:var(--t-text-muted);font-size:.8125rem;font-weight:600;border-radius:var(--t-radius-btn);cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s}
+.cd-seg-btn.is-on{background:var(--t-surface-solid);color:var(--t-text);box-shadow:0 1px 2px rgb(0 0 0 / 12%),inset 0 0 0 1px var(--t-border-subtle)}
+.cd-seg-btn.is-on.is-learned{background:var(--t-accent);color:var(--t-accent-contrast);box-shadow:none}
+
+.cd-grid{display:grid;gap:14px;align-items:start}
+.cd-card{padding:16px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:84px}
+/* Same cube box as Practice and the Notation Guide: 310px, 360px from 640px up. */
+.cd-stage-height{height:310px}
+
+.cd-player{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--t-border-subtle)}
+.cd-player-top{display:flex;align-items:center;gap:8px}
+.cd-mode{flex:0 1 170px}
+.cd-auf{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:.75rem;font-weight:600}
+.cd-select{padding:6px 8px;font-family:var(--t-font-mono,ui-monospace,monospace);font-size:.8125rem;min-height:36px}
+.cd-moves{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:6px 10px;min-height:40px;padding:4px 0}
+.cd-chunk{display:inline-flex;gap:2px;padding-bottom:3px}
+.cd-move{min-width:34px;padding:5px 6px;border:0;background:transparent;color:var(--t-text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.0625rem;font-weight:600;border-radius:var(--t-radius-btn);cursor:pointer;transition:background-color .15s,color .15s}
+.cd-move.is-done{color:var(--t-text-muted);opacity:.6}
+.cd-move.is-current{background:var(--t-accent);color:var(--t-accent-contrast)}
+.cd-empty{font-size:.8125rem}
+.cd-transport{display:flex;align-items:center;justify-content:center;gap:10px}
+.cd-transport .cd-icon-btn{border-radius:999px;border:1px solid var(--t-border-subtle)}
+.cd-play{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:999px !important;border:0;cursor:pointer;transition:transform .12s,opacity .15s}
+.cd-play:disabled{opacity:.4;cursor:not-allowed}
+.cd-speed{min-width:44px;height:40px;padding:0 8px;border-radius:999px;border:1px solid var(--t-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8125rem;font-weight:700;cursor:pointer}
+.cd-meta{margin:0;text-align:center;font-size:.75rem;font-variant-numeric:tabular-nums}
+.cd-practice{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;font-size:.9375rem;font-weight:700;cursor:pointer}
+
+.cd-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.cd-h2{margin:0;font-size:.9375rem;font-weight:700}
+.cd-h2-sub{font-weight:500}
+.cd-alg-list{display:flex;flex-direction:column}
+.cd-alg{position:relative;display:flex;align-items:center;gap:10px;padding:4px 8px;margin:0 -8px;border-radius:var(--t-radius-well)}
+.cd-alg + .cd-alg::before{content:"";position:absolute;top:0;left:40px;right:8px;height:1px;background:var(--t-border-subtle)}
+.cd-alg.is-active::before,.cd-alg.is-active + .cd-alg::before{display:none}
+.cd-alg.is-active{background:color-mix(in srgb,var(--t-accent) 10%,transparent)}
+.cd-radio{position:relative;width:22px;height:22px;flex-shrink:0;padding:0;border-radius:999px;border:2px solid var(--t-text-muted);background:transparent;cursor:pointer;opacity:.7}
+.cd-radio::after{content:"";position:absolute;inset:-11px}
+.cd-radio.is-on{border:6px solid var(--t-accent);opacity:1}
+.cd-alg-body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 0;border:0;background:transparent;text-align:left;cursor:pointer}
+.cd-alg-text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9375rem;font-weight:600;word-break:break-word}
+.cd-alg-meta{font-size:.75rem}
+.cd-warn{display:inline-flex;align-items:center;gap:2px;color:#d97706}
+.cd-alg-actions{display:flex}
+.cd-link{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:6px 0;border:0;background:transparent;font-size:.8125rem;font-weight:600;cursor:pointer}
+.cd-link:hover{text-decoration:underline}
+.cd-add{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--t-border-subtle)}
+.cd-label{font-size:.75rem;font-weight:600}
+.cd-add-row{display:flex;align-items:center;gap:8px}
+.cd-input{flex:1;min-width:0;min-height:40px;padding:8px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.875rem}
+.cd-small-btn{min-height:40px;padding:0 14px;font-size:.8125rem;font-weight:600;cursor:pointer}
+.cd-error{margin:0;font-size:.75rem;color:#e11d48}
+
+@media (min-width:640px){
+  .cd-card{padding:24px}
+  .cd-stage-height{height:360px}
+}
+@media (min-width:1024px){
+  .cd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+  .cd-status{max-width:440px}
+  .cd-stage-card{position:sticky;top:76px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cd-icon-btn,.cd-play,.cd-seg-btn,.cd-move{transition:none}
+}
