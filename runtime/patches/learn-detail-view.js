@@ -44,6 +44,7 @@ function lf({state:e,onBackToList:t,onChangeCase:n,onChangeSlot:r,onChangeStatus
   const [stepRequest, setStepRequest] = (0, h.useState)(null);
   const [jumpRequest, setJumpRequest] = (0, h.useState)(null);
   const stageCardRef = (0, h.useRef)(null);
+  const stageDockRef = (0, h.useRef)(null);
   const pendingAutoPlay = (0, h.useRef)(!1);
 
   const activeAlg = selectedAlg && allAlgs.includes(selectedAlg) ? selectedAlg : preferredAlg;
@@ -69,10 +70,10 @@ function lf({state:e,onBackToList:t,onChangeCase:n,onChangeSlot:r,onChangeStatus
 
   const requestId = () => Date.now() + Math.random();
   const revealStage = () => {
-    const card = stageCardRef.current;
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    if (rect.top < 72 || rect.top > window.innerHeight * 0.5) card.scrollIntoView({behavior: `smooth`, block: `start`});
+    const dock = stageDockRef.current || stageCardRef.current;
+    if (!dock) return;
+    const rect = dock.getBoundingClientRect();
+    if (rect.top < 48 || rect.bottom > window.innerHeight) dock.scrollIntoView({behavior: `smooth`, block: `nearest`});
   };
   const previewAlg = alg => {
     if (alg === activeAlg && mode === `solve`) {
@@ -160,31 +161,7 @@ function lf({state:e,onBackToList:t,onChangeCase:n,onChangeSlot:r,onChangeStatus
     el(`button`, {type: `button`, onClick: nextSpeed, className: `cd-speed t-well-btn`, "aria-label": `Playback speed ${speed}×, tap to change`, title: `Playback speed`, children: [speed, `×`]}),
   ]});
 
-  const player = el(`div`, {className: `cd-player`, children: [
-    el(`div`, {className: `cd-player-top`, children: [
-      el(`div`, {role: `radiogroup`, "aria-label": `Sequence to play`, className: `t-well cd-seg cd-mode`, children: [[`solve`, `Solve`], [`setup`, `Setup`]].map(([id, label]) => el(`button`, {
-        type: `button`,
-        role: `radio`,
-        "aria-checked": mode === id,
-        onClick: () => setMode(id),
-        className: `cd-seg-btn ${mode === id ? `is-on` : ``}`,
-        children: label,
-      }, id))}),
-      el(`label`, {className: `cd-auf t-muted`, children: [
-        el(`span`, {children: `AUF`}),
-        el(`select`, {value: auf, onChange: event => setAuf(event.target.value), className: `t-input cd-select`, children: _t.map(option => el(`option`, {value: option.id, children: option.label}, option.label))}),
-      ]}),
-      iconButton({onClick: () => p(currentText), className: `cd-ghost`}, O, mode === `setup` ? `Copy setup` : `Copy algorithm`),
-    ]}),
-    moveChips,
-    transport,
-    el(`p`, {className: `cd-meta t-muted`, children: [
-      `${moveIndex}/${moves.length} · ${counts.htm} ${counts.htm === 1 ? `move` : `moves`}`,
-      mode === `setup` ? ` · setup from solved` : ``,
-    ]}),
-  ]});
-
-  const stageCard = el(`section`, {ref: stageCardRef, className: `t-card cd-card cd-stage-card`, children: [
+  const stageDock = el(`div`, {ref: stageDockRef, className: `t-card-solid cd-stage-dock`, children: [
     el(Vd, {
       activeSlot: e.slot,
       crossColor: e.crossColor,
@@ -204,8 +181,38 @@ function lf({state:e,onBackToList:t,onChangeCase:n,onChangeSlot:r,onChangeStatus
       onKeyboardStep: dir => setStepRequest({id: requestId(), dir}),
       onKeyboardTogglePlay: () => setToggleSignal(value => value + 1),
     }),
-    player,
-    el(`button`, {type: `button`, onClick: () => f(e.caseNo), className: `t-btn-primary cd-practice`, children: [el(oe, {className: `w-4 h-4`, "aria-hidden": `true`}), `Practice this case`]}),
+    transport,
+  ]});
+
+  const playerDetails = el(`div`, {className: `t-card cd-player-details`, children: [
+    el(`div`, {className: `cd-player-top`, children: [
+      el(`div`, {role: `radiogroup`, "aria-label": `Sequence to play`, className: `t-well cd-seg cd-mode`, children: [[`solve`, `Solve`], [`setup`, `Setup`]].map(([id, label]) => el(`button`, {
+        type: `button`,
+        role: `radio`,
+        "aria-checked": mode === id,
+        onClick: () => setMode(id),
+        className: `cd-seg-btn ${mode === id ? `is-on` : ``}`,
+        children: label,
+      }, id))}),
+      el(`label`, {className: `cd-auf t-muted`, children: [
+        el(`span`, {children: `AUF`}),
+        el(`select`, {value: auf, onChange: event => setAuf(event.target.value), className: `t-input cd-select`, children: _t.map(option => el(`option`, {value: option.id, children: option.label}, option.label))}),
+      ]}),
+      iconButton({onClick: () => p(currentText), className: `cd-ghost`}, O, mode === `setup` ? `Copy setup` : `Copy algorithm`),
+    ]}),
+    moveChips,
+    el(`p`, {className: `cd-meta t-muted`, children: [
+      `${moveIndex}/${moves.length} · ${counts.htm} ${counts.htm === 1 ? `move` : `moves`}`,
+      mode === `setup` ? ` · setup from solved` : ``,
+    ]}),
+  ]});
+
+  const stageCard = el(`section`, {ref: stageCardRef, className: `t-card cd-card cd-stage-card`, children: [
+    stageDock,
+    playerDetails,
+    el(`div`, {className: `cd-practice-wrap`, children:
+      el(`button`, {type: `button`, onClick: () => f(e.caseNo), className: `t-btn-primary cd-practice`, children: [el(oe, {className: `w-4 h-4`, "aria-hidden": `true`}), `Practice this case`]}),
+    }),
   ]});
 
   const algorithmRows = allAlgs.map((alg, index) => {
@@ -287,8 +294,7 @@ function lf({state:e,onBackToList:t,onChangeCase:n,onChangeSlot:r,onChangeStatus
   ]});
 
   return el(`div`, {className: `cd-screen`, children: [
-    header,
-    statusControl,
+    el(`div`, {className: `cd-top`, children: [header, statusControl]}),
     el(`div`, {className: `cd-grid`, children: [stageCard, algorithmsCard]}),
   ]});
 }

@@ -43,8 +43,11 @@ function editBundle(html: string, patchName: string, edit: (bundle: string) => s
   return html.replace(whole, () => open + next + close);
 }
 
-/** Finds the exported LearnDetailView function declaration in the bundle. */
-export function findLearnDetailView(bundle: string): {start: number; end: number} {
+function findFunctionDeclaration(
+  bundle: string,
+  label: string,
+  predicate: (text: string) => boolean,
+): {start: number; end: number} {
   const ast = acorn.parse(bundle, {ecmaVersion: 'latest', sourceType: 'script'}) as unknown as {body: unknown[]};
   const matches: Array<{start: number; end: number}> = [];
   const visit = (node: unknown): void => {
@@ -52,7 +55,7 @@ export function findLearnDetailView(bundle: string): {start: number; end: number
     const candidate = node as {type?: string; start: number; end: number; id?: {name: string}};
     if (candidate.type === 'FunctionDeclaration') {
       const text = bundle.slice(candidate.start, candidate.end);
-      if (text.includes('onBackToList:') && text.includes('`Back to case library`')) matches.push(candidate);
+      if (predicate(text)) matches.push(candidate);
     }
     for (const value of Object.values(node)) {
       if (Array.isArray(value)) value.forEach(visit);
@@ -60,8 +63,53 @@ export function findLearnDetailView(bundle: string): {start: number; end: number
     }
   };
   visit(ast);
-  if (matches.length !== 1) throw new Error(`Expected one LearnDetailView declaration, found ${matches.length}.`);
+  if (matches.length !== 1) throw new Error(`Expected one ${label} declaration, found ${matches.length}.`);
   return matches[0];
+}
+
+/** Finds the exported LearnDetailView function declaration in the bundle. */
+export function findLearnDetailView(bundle: string): {start: number; end: number} {
+  return findFunctionDeclaration(
+    bundle,
+    'LearnDetailView',
+    text => text.includes('onBackToList:') && text.includes('`Back to case library`'),
+  );
+}
+
+/** Finds the exported LearnListView function declaration in the bundle. */
+export function findLearnListView(bundle: string): {start: number; end: number} {
+  return findFunctionDeclaration(
+    bundle,
+    'LearnListView',
+    text => text.includes('Preview slot') && text.includes('All groups'),
+  );
+}
+
+/** Finds the exported GuideView (Notation Guide) function declaration in the bundle. */
+export function findGuideView(bundle: string): {start: number; end: number} {
+  return findFunctionDeclaration(
+    bundle,
+    'GuideView',
+    text => text.includes('Notation Guide') && text.includes('Reset to solved'),
+  );
+}
+
+/** Finds the exported PracticeView function declaration in the bundle. */
+export function findPracticeView(bundle: string): {start: number; end: number} {
+  return findFunctionDeclaration(
+    bundle,
+    'PracticeView',
+    text => text.includes('Practice Complete') && text.includes('Smart Drill'),
+  );
+}
+
+/** Finds the exported ProgressView function declaration in the bundle. */
+export function findProgressView(bundle: string): {start: number; end: number} {
+  return findFunctionDeclaration(
+    bundle,
+    'ProgressView',
+    text => text.includes('Case mastery matrix') && text.includes('Recent practice history'),
+  );
 }
 
 export const RUNTIME_PATCHES: RuntimePatch[] = [
@@ -87,14 +135,74 @@ export const RUNTIME_PATCHES: RuntimePatch[] = [
       replaceOnce(bundle, ROOT_SW_FALLBACK, '', 'remove-root-service-worker')),
   },
   {
-    name: 'notation-guide-cube-size',
-    description: 'Give the Notation Guide cube the same box as Practice: same height, padding and half-width column.',
-    apply: html => editBundle(html, 'notation-guide-cube-size', bundle => {
-      let next = replaceOnce(bundle,
-        '`lg:col-span-5 sticky top-[60px] lg:top-20 z-20 t-card-solid p-3 sm:p-4 lg:p-5 space-y-2.5 lg:space-y-4`',
-        '`lg:col-span-6 sticky top-[60px] lg:top-20 z-20 t-card-solid p-4 sm:p-6 space-y-4`', 'notation-guide-cube-size');
-      next = replaceOnce(next, 'heightClass:`h-[180px] sm:h-[220px] lg:h-[330px]`', 'heightClass:`h-[310px] sm:h-[360px]`', 'notation-guide-cube-size');
-      return replaceOnce(next, '`lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4`', '`lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4`', 'notation-guide-cube-size');
+    name: 'learn-shell-spacing',
+    description: 'Tighten the Learn tab switcher spacing above the library and notation guide.',
+    apply: html => editBundle(html, 'learn-shell-spacing', bundle =>
+      replaceOnce(
+        bundle,
+        'e.page===`learn`&&!e.learnDetail&&(0,L.jsxDEV)(`div`,{className:`space-y-4 sm:space-y-5`,children:[(0,L.jsxDEV)(`div`,{className:`flex items-center justify-between gap-3`,children:(0,L.jsxDEV)(`div`,{role:`tablist`,"aria-label":`Learn sections`',
+        'e.page===`learn`&&!e.learnDetail&&(0,L.jsxDEV)(`div`,{className:`space-y-3`,children:[(0,L.jsxDEV)(`div`,{className:`flex items-center justify-between gap-3`,children:(0,L.jsxDEV)(`div`,{role:`tablist`,"aria-label":`Learn sections`',
+        'learn-shell-spacing',
+      )),
+  },
+  {
+    name: 'learn-library-redesign',
+    description: 'Replace the 41-Case Library view with the improved layout in runtime/patches/learn-list-view.js.',
+    apply: html => editBundle(html, 'learn-library-redesign', bundle => {
+      const {start, end} = findLearnListView(bundle);
+      const replacement = read('runtime/patches/learn-list-view.js').replace(/^\/\*[\s\S]*?\*\/\s*/, '').trim();
+      return bundle.slice(0, start) + replacement + bundle.slice(end);
+    }),
+  },
+  {
+    name: 'notation-guide-redesign',
+    description: 'Replace the Notation Guide view with the streamlined layout in runtime/patches/notation-guide.js.',
+    apply: html => editBundle(html, 'notation-guide-redesign', bundle => {
+      const {start, end} = findGuideView(bundle);
+      const replacement = read('runtime/patches/notation-guide.js').replace(/^\/\*[\s\S]*?\*\/\s*/, '').trim();
+      return bundle.slice(0, start) + replacement + bundle.slice(end);
+    }),
+  },
+  {
+    name: 'cube-stage-height',
+    description: 'Use the shared slightly lower cube stage height across CubeStage default usages (Practice).',
+    apply: html => editBundle(html, 'cube-stage-height', bundle =>
+      replaceOnce(bundle, 'heightClass:u=`h-[310px] sm:h-[360px]`', 'heightClass:u=`cd-stage-height`', 'cube-stage-height')),
+  },
+  {
+    name: 'reverse-step-animation',
+    description: 'Animate backward face turns in reverse instead of snapping when stepping back.',
+    apply: html => editBundle(html, 'reverse-step-animation', bundle => {
+      let next = replaceOnce(
+        bundle,
+        'Pe=(e,t,n)=>{let r=nt(e),i=Ee.current;if(!r||!i)he.current=at(he.current,e),De(),t();else if(typeof window<`u`&&window.matchMedia?.(`(prefers-reduced-motion: reduce)`).matches)he.current=at(he.current,e),De(),t();else{i.resetCubieTransforms(),i.syncState(he.current,oe.current,se.current,ce.current);for(let e of i.cubies){let t=r.axis===`x`?e.gx:r.axis===`y`?e.gy:e.gz;r.layers.includes(t)&&i.turnPivot.attach(e.group)}Se.current={token:e,axis:r.axis,layers:r.layers,targetRad:oi.degToRad(r.degrees),elapsedMs:0,durationMs:n??Math.max(110,290/Math.max(.25,P.current)),onComplete:()=>{he.current=at(he.current,e),De(),t()}},Te.current()}}',
+        'Pe=(e,t,n,a)=>{let r=nt(e),i=Ee.current;if(!r||!i)he.current=at(he.current,a?vt(e):e),De(),t();else if(typeof window<`u`&&window.matchMedia?.(`(prefers-reduced-motion: reduce)`).matches)he.current=at(he.current,a?vt(e):e),De(),t();else{i.resetCubieTransforms(),i.syncState(he.current,oe.current,se.current,ce.current);for(let e of i.cubies){let t=r.axis===`x`?e.gx:r.axis===`y`?e.gy:e.gz;r.layers.includes(t)&&i.turnPivot.attach(e.group)}Se.current={token:e,axis:r.axis,layers:r.layers,targetRad:oi.degToRad(a?-r.degrees:r.degrees),elapsedMs:0,durationMs:n??Math.max(110,290/Math.max(.25,P.current)),onComplete:()=>{he.current=at(he.current,a?vt(e):e),De(),t()}},Te.current()}}',
+        'reverse-step-animation:Pe',
+      );
+      return replaceOnce(
+        next,
+        'o.dir<0){ke();let e=Math.max(0,ve.current-1);he.current=Me(_e.current.base,_e.current.moves,e),Ae(e),De()}',
+        'o.dir<0){if(Se.current||ve.current<=0)return;let e=ve.current-1,t=_e.current.moves[e];he.current=Me(_e.current.base,_e.current.moves,ve.current),Pe(t,()=>{Ae(e)},void 0,!0)}',
+        'reverse-step-animation:step',
+      );
+    }),
+  },
+  {
+    name: 'cube-playback-speed',
+    description: 'Calibrate 1x cube playback speed to match the previous 0.5x pace.',
+    apply: html => editBundle(html, 'cube-playback-speed', bundle => {
+      const next = replaceOnce(
+        bundle,
+        'Math.max(110,290/Math.max(.25,P.current))',
+        'Math.max(110,580/Math.max(.25,P.current))',
+        'cube-playback-speed:turn',
+      );
+      return replaceOnce(
+        next,
+        'Math.max(40,120/Math.max(.25,P.current))',
+        'Math.max(40,240/Math.max(.25,P.current))',
+        'cube-playback-speed:gap',
+      );
     }),
   },
   {
@@ -107,8 +215,26 @@ export const RUNTIME_PATCHES: RuntimePatch[] = [
     }),
   },
   {
+    name: 'practice-layout-redesign',
+    description: 'Replace PracticeView with the balanced layout in runtime/patches/practice-view.js.',
+    apply: html => editBundle(html, 'practice-layout-redesign', bundle => {
+      const {start, end} = findPracticeView(bundle);
+      const replacement = read('runtime/patches/practice-view.js').replace(/^\/\*[\s\S]*?\*\/\s*/, '').trim();
+      return bundle.slice(0, start) + replacement + bundle.slice(end);
+    }),
+  },
+  {
+    name: 'progress-view-redesign',
+    description: 'Streamline ProgressView in runtime/patches/progress-view.js.',
+    apply: html => editBundle(html, 'progress-view-redesign', bundle => {
+      const {start, end} = findProgressView(bundle);
+      const replacement = read('runtime/patches/progress-view.js').replace(/^\/\*[\s\S]*?\*\/\s*/, '').trim();
+      return bundle.slice(0, start) + replacement + bundle.slice(end);
+    }),
+  },
+  {
     name: 'case-detail-styles',
-    description: 'Append the case detail stylesheet to the runtime styles.',
+    description: 'Append the Learn tab stylesheet to the runtime styles.',
     apply: html => {
       const css = read('runtime/patches/learn-detail-view.css');
       const pattern = /(<style id="f2l-styles">[\s\S]*?)(<\/style>)/;
