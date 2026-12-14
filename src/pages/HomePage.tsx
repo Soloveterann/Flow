@@ -14,9 +14,18 @@ export interface HomePageProps {
   onResumePractice: () => void;
   onQuickStart: () => void;
   onReview: (cases: number[]) => void;
+  onChangeDailyGoal: (goal: number) => void;
 }
 
-export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQuickStart, onReview}: HomePageProps) {
+export function HomePage({
+  state,
+  onNavigate,
+  onOpenCase,
+  onResumePractice,
+  onQuickStart,
+  onReview,
+  onChangeDailyGoal,
+}: HomePageProps) {
   const masteredCases = Array.from({length: 41}, (_, idx) => idx + 1).filter(cNo =>
     SLOTS.every(s => !!state.practice.mastered[makeSlotKey(cNo, s)]),
   ).length;
@@ -110,7 +119,12 @@ export function HomePage({state, onNavigate, onOpenCase, onResumePractice, onQui
         </div>
       </section>
 
-      <TodayPanel state={state} onReview={onReview} onOpenCase={onOpenCase} />
+      <TodayPanel
+        state={state}
+        onReview={onReview}
+        onOpenCase={onOpenCase}
+        onChangeDailyGoal={onChangeDailyGoal}
+      />
 
       <section className="t-card p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">

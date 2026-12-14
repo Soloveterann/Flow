@@ -1,9 +1,16 @@
 import {F2L_CASES} from '../data/cases';
 import {makeSlotKey, SLOTS} from '../data/slots';
-import type {HistoryEntry} from '../types';
+import type {HistoryEntry, SrsCardState} from '../types';
+import {dueDeltaDays} from './srs';
 
-/** Reps per day that count as hitting the daily goal. */
-export const DAILY_GOAL = 20;
+/** Default reps per day that count as hitting the daily goal. */
+export const DEFAULT_DAILY_GOAL = 20;
+export const DAILY_GOAL = DEFAULT_DAILY_GOAL;
+
+export function clampDailyGoal(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_DAILY_GOAL;
+  return Math.max(5, Math.min(200, Math.round(value)));
+}
 
 const DAY_MS = 86_400_000;
 
@@ -104,17 +111,20 @@ export interface WeakCase {
   score: number;
   misses: number;
   attempts: number;
+  dueSlots: number;
 }
 
 /**
- * Cases most worth reviewing: recent misses weigh most, then unmastered slots,
- * then cases not seen for a while. Always returns up to `limit` cases.
+ * SM-2 spaced repetition first: cases with due/overdue slots lead the queue,
+ * ordered by overdue urgency and due-slot count, followed by recent misses,
+ * unmastered slots, and staleness. Always returns up to `limit` cases.
  */
 export function pickReviewCases(
   history: HistoryEntry[],
   mastered: Record<string, boolean>,
   limit = 8,
   now: Date = new Date(),
+  srs: Record<string, SrsCardState> = {},
 ): WeakCase[] {
   const stats = new Map<number, {misses: number; attempts: number; lastAt: number}>();
   for (const item of history) {
@@ -123,7 +133,6 @@ export function pickReviewCases(
     const s = stats.get(item.case) ?? {misses: 0, attempts: 0, lastAt: 0};
     s.attempts += 1;
     if (item.result !== 'correct') {
-      // Recent misses count more than old ones.
       const ageDays = (now.getTime() - at) / DAY_MS;
       s.misses += ageDays < 7 ? 1 : 0.4;
     }
@@ -134,10 +143,40 @@ export function pickReviewCases(
   const scored = F2L_CASES.map(c => {
     const s = stats.get(c.case);
     const unmastered = SLOTS.filter(slot => !mastered[makeSlotKey(c.case, slot)]).length;
+    let dueSlots = 0;
+    let maxOverdue = 0;
+    let earliestScheduled: number | null = null;
+
+    for (const slot of SLOTS) {
+      const delta = dueDeltaDays(srs[makeSlotKey(c.case, slot)], now);
+      if (delta === null) continue;
+      if (delta >= 0) {
+        dueSlots += 1;
+        maxOverdue = Math.max(maxOverdue, delta);
+      } else {
+        earliestScheduled = earliestScheduled === null ? -delta : Math.min(earliestScheduled, -delta);
+      }
+    }
+
     const missRate = s && s.attempts ? s.misses / s.attempts : 0;
     const staleDays = s ? (now.getTime() - s.lastAt) / DAY_MS : 30;
-    const score = missRate * 6 + (s?.misses ?? 0) * 0.8 + unmastered * 0.6 + Math.min(staleDays, 30) * 0.05;
-    return {caseNo: c.case, score, misses: Math.round(s?.misses ?? 0), attempts: s?.attempts ?? 0};
+    const srsBoost = dueSlots > 0 ? 100 + dueSlots * 15 + Math.min(maxOverdue, 14) * 4 : 0;
+    const deferredPenalty = dueSlots === 0 && earliestScheduled !== null ? Math.min(earliestScheduled, 7) * 0.25 : 0;
+    const score =
+      srsBoost +
+      missRate * 6 +
+      (s?.misses ?? 0) * 0.8 +
+      unmastered * 0.6 +
+      Math.min(staleDays, 30) * 0.05 -
+      deferredPenalty;
+
+    return {
+      caseNo: c.case,
+      score,
+      misses: Math.round(s?.misses ?? 0),
+      attempts: s?.attempts ?? 0,
+      dueSlots,
+    };
   });
 
   return scored.sort((a, b) => b.score - a.score || a.caseNo - b.caseNo).slice(0, limit);

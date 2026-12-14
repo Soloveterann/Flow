@@ -1,19 +1,40 @@
+import {Keyboard, Sparkles} from 'lucide-react';
 import {CROSS_COLORS} from '../domain/cube';
-import type {AppState, ColorMode, CrossColor, MaskingMode, PracticeOrder, ThemeId} from '../types';
+import type {
+  AppState,
+  ColorMode,
+  CrossColor,
+  DialogConfig,
+  MaskingMode,
+  PracticeOrder,
+  ThemeId,
+  ToastState,
+} from '../types';
 import {PwaSettingsInstallCard} from '../components/PwaOverlays';
 import {AppearanceSettingsCard} from '../components/settings/AppearanceSettingsCard';
+import {BackupAboutSection} from '../components/settings/BackupAboutSection';
 
 export interface SettingsPageProps {
   state: AppState;
   onChangeOrder: (order: PracticeOrder) => void;
   onToggleTimer: (enabled: boolean) => void;
   onToggleRandomAuf: (enabled: boolean) => void;
+  onToggleStrictBlind: (enabled: boolean) => void;
+  onToggleSolutionLock: (enabled: boolean) => void;
   onChangeTheme: (theme: ThemeId) => void;
   onChangeColorMode: (mode: ColorMode) => void;
   onChangeGlassLevel: (level: number) => void;
   onChangeCrossColor: (color: CrossColor) => void;
   onChangeMasking: (mode: MaskingMode) => void;
+  onChangeDailyGoal: (goal: number) => void;
+  onToggleSound: (enabled: boolean) => void;
+  onToggleHaptic: (enabled: boolean) => void;
+  onImportBackup: (nextState: AppState) => void;
+  onOpenShortcuts: () => void;
+  onReopenOnboarding: () => void;
   onResetJourney: () => void;
+  onConfirmDialog: (dialog: DialogConfig) => void;
+  onToast: (text: string, tone?: ToastState['tone']) => void;
 }
 
 export function SettingsPage({
@@ -21,18 +42,48 @@ export function SettingsPage({
   onChangeOrder,
   onToggleTimer,
   onToggleRandomAuf,
+  onToggleStrictBlind,
+  onToggleSolutionLock,
   onChangeTheme,
   onChangeColorMode,
   onChangeGlassLevel,
   onChangeCrossColor,
   onChangeMasking,
+  onChangeDailyGoal,
+  onToggleSound,
+  onToggleHaptic,
+  onImportBackup,
+  onOpenShortcuts,
+  onReopenOnboarding,
   onResetJourney,
+  onConfirmDialog,
+  onToast,
 }: SettingsPageProps) {
   return (
     <div className="space-y-6 max-w-4xl">
-      <div className="space-y-1">
-        <p className="text-xs font-medium t-canvas-muted">Preferences &amp; Data</p>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight t-canvas-title">Settings</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <p className="text-xs font-medium t-canvas-muted">Preferences &amp; Data</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight t-canvas-title">Settings</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenShortcuts}
+            className="t-btn-secondary inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold cursor-pointer"
+          >
+            <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
+            Shortcuts (?)
+          </button>
+          <button
+            type="button"
+            onClick={onReopenOnboarding}
+            className="t-btn-secondary inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            Welcome Setup
+          </button>
+        </div>
       </div>
 
       <PwaSettingsInstallCard />
@@ -119,7 +170,39 @@ export function SettingsPage({
       </section>
 
       <section className="t-card p-5 sm:p-6 space-y-4">
-        <h2 className="text-sm font-semibold t-text">Practice Behavior</h2>
+        <h2 className="text-sm font-semibold t-text">Daily Goal, Practice &amp; Feedback</h2>
+
+        <div className="t-well p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold t-text">Daily rep goal</span>
+            <strong className="text-xs font-mono tabular-nums t-accent">{state.dailyGoal} reps / day</strong>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {[10, 20, 35, 50, 75].map(preset => (
+              <button
+                key={preset}
+                type="button"
+                aria-pressed={state.dailyGoal === preset}
+                onClick={() => onChangeDailyGoal(preset)}
+                className={`px-3 min-h-[44px] text-xs font-mono font-semibold cursor-pointer ${
+                  state.dailyGoal === preset ? 't-btn-accent-soft' : 't-btn-secondary'
+                }`}
+              >
+                {preset} reps
+              </button>
+            ))}
+          </div>
+          <input
+            type="range"
+            min={5}
+            max={100}
+            step={5}
+            value={Math.min(100, state.dailyGoal)}
+            onChange={ev => onChangeDailyGoal(Number(ev.target.value))}
+            aria-label="Daily practice rep goal"
+            className="t-glass-slider w-full block"
+          />
+        </div>
 
         <div>
           <label htmlFor="slotOrderSelect" className="block text-xs font-medium t-muted mb-1.5">
@@ -170,8 +253,87 @@ export function SettingsPage({
               <span className="sf-switch-thumb" />
             </span>
           </button>
+
+          <div className="border-t t-divider" />
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!state.practice.strictBlind}
+            onClick={() => onToggleStrictBlind(!state.practice.strictBlind)}
+            className="sf-switch-row"
+          >
+            <div>
+              <div className="text-sm font-medium t-text">Strict Blind Mode</div>
+              <div className="text-xs t-muted">Hide setup scramble notation during active practice drills.</div>
+            </div>
+            <span className={`sf-switch-track ${state.practice.strictBlind ? 'is-on' : ''}`} aria-hidden="true">
+              <span className="sf-switch-thumb" />
+            </span>
+          </button>
+
+          <div className="border-t t-divider" />
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!state.practice.solutionLock}
+            onClick={() => onToggleSolutionLock(!state.practice.solutionLock)}
+            className="sf-switch-row"
+          >
+            <div>
+              <div className="text-sm font-medium t-text">Solution Lock in Blind Mode</div>
+              <div className="text-xs t-muted">Lock Show Solution and its shortcut during drills.</div>
+            </div>
+            <span className={`sf-switch-track ${state.practice.solutionLock ? 'is-on' : ''}`} aria-hidden="true">
+              <span className="sf-switch-thumb" />
+            </span>
+          </button>
+
+          <div className="border-t t-divider" />
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={state.soundFeedback}
+            onClick={() => onToggleSound(!state.soundFeedback)}
+            className="sf-switch-row"
+          >
+            <div>
+              <div className="text-sm font-medium t-text">Sound cues on grade &amp; timer</div>
+              <div className="text-xs t-muted">Subtle Web Audio chimes when grading attempts or stopping the timer.</div>
+            </div>
+            <span className={`sf-switch-track ${state.soundFeedback ? 'is-on' : ''}`} aria-hidden="true">
+              <span className="sf-switch-thumb" />
+            </span>
+          </button>
+
+          <div className="border-t t-divider" />
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={state.hapticFeedback}
+            onClick={() => onToggleHaptic(!state.hapticFeedback)}
+            className="sf-switch-row"
+          >
+            <div>
+              <div className="text-sm font-medium t-text">Haptic feedback</div>
+              <div className="text-xs t-muted">Light vibration pulse on mobile devices during drills.</div>
+            </div>
+            <span className={`sf-switch-track ${state.hapticFeedback ? 'is-on' : ''}`} aria-hidden="true">
+              <span className="sf-switch-thumb" />
+            </span>
+          </button>
         </div>
       </section>
+
+      <BackupAboutSection
+        state={state}
+        onImportBackup={onImportBackup}
+        onConfirmDialog={onConfirmDialog}
+        onToast={onToast}
+      />
 
       <section className="t-card p-5 sm:p-6 space-y-4">
         <div className="space-y-1">

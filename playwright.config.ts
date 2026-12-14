@@ -1,4 +1,10 @@
-import {defineConfig, devices} from '@playwright/test';
+import fs from 'node:fs';
+import {chromium, defineConfig, devices} from '@playwright/test';
+
+const fallbackChromium = '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
+const executablePath =
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+  (!fs.existsSync(chromium.executablePath()) && fs.existsSync(fallbackChromium) ? fallbackChromium : undefined);
 
 export default defineConfig({
   testDir: 'e2e',
@@ -8,7 +14,10 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4180/',
     trace: 'retain-on-failure',
-    launchOptions: {args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']},
+    launchOptions: {
+      ...(executablePath ? {executablePath} : {}),
+      args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+    },
   },
   projects: [
     {name: 'mobile', use: {...devices['Pixel 7'], browserName: 'chromium'}},

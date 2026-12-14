@@ -2,11 +2,12 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Eye,
+  Lock,
   Pause,
   Play,
   RotateCcw,
+  Unlock,
   X,
 } from 'lucide-react';
 import {SLOTS} from '../../data/slots';
@@ -22,6 +23,7 @@ import type {
 } from '../../types';
 import {CubeStage} from '../CubeStage';
 import {StackmatTimer} from '../StackmatTimer';
+import {PracticeSetupBar} from './PracticeSetupBar';
 
 export interface PracticeActiveViewProps {
   caseNo: number;
@@ -69,6 +71,10 @@ export interface PracticeActiveViewProps {
   onPlayingChange: (playing: boolean) => void;
   onKeyboardStep: (dir: -1 | 1) => void;
   onKeyboardTogglePlay: () => void;
+  onOpenShortcuts: () => void;
+  strictBlind: boolean;
+  solutionLock: boolean;
+  onUnlockSolutionLock: () => void;
 }
 
 export function PracticeActiveView({
@@ -117,6 +123,10 @@ export function PracticeActiveView({
   onPlayingChange,
   onKeyboardStep,
   onKeyboardTogglePlay,
+  onOpenShortcuts,
+  strictBlind,
+  solutionLock,
+  onUnlockSolutionLock,
 }: PracticeActiveViewProps) {
   const hasMoves = sequence.moves.length > 0;
 
@@ -148,75 +158,22 @@ export function PracticeActiveView({
         </button>
       </div>
 
-      <section className="t-card pr-setup-top" aria-label="Setup algorithm">
-        <div className="t-well sm-recessed sm-scramble-bar pr-scramble-bar">
-          <div className="pr-bar-cluster pr-bar-left">
-            <button
-              type="button"
-              disabled={!hasMoves || moveIndex <= 0}
-              onClick={onStepBack}
-              aria-label="Previous move"
-              title="Previous move"
-              className="sm-scramble-icon-btn"
-            >
-              <ChevronLeft className="sm-icon" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={onPlayOrLoadSetup}
-              aria-label={playing ? 'Pause' : hasMoves ? 'Play' : 'Play setup on cube'}
-              title={playing ? 'Pause' : hasMoves ? 'Play' : 'Play setup on cube'}
-              className="sm-scramble-icon-btn"
-            >
-              {playing ? <Pause className="sm-icon" aria-hidden="true" /> : <Play className="sm-icon" aria-hidden="true" />}
-            </button>
-            <button
-              type="button"
-              disabled={hasMoves && moveIndex >= sequence.moves.length}
-              onClick={onStepForward}
-              aria-label="Next move"
-              title="Next move"
-              className="sm-scramble-icon-btn"
-            >
-              <ChevronRight className="sm-icon" aria-hidden="true" />
-            </button>
-          </div>
-
-          <p className="sm-scramble-text" aria-live="polite" aria-label="Current setup algorithm">
-            {setupMovesText || 'Not supplied'}
-          </p>
-
-          <div className="pr-bar-cluster pr-bar-right">
-            <button
-              type="button"
-              onClick={onNextSpeed}
-              aria-label={`Playback speed ${speed}×, tap to change`}
-              title={`Playback speed (${speed}×)`}
-              className="sm-scramble-icon-btn pr-bar-speed"
-            >
-              {speed}×
-            </button>
-            <button
-              type="button"
-              onClick={onReplaySequence}
-              aria-label={assisted ? 'Replay solution on cube' : 'Replay setup on cube'}
-              title={assisted ? 'Replay solution on cube' : 'Replay setup on cube'}
-              className="sm-scramble-icon-btn"
-            >
-              <RotateCcw className="sm-icon" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onCopyText(setupMovesText)}
-              aria-label="Copy setup algorithm"
-              title="Copy setup algorithm"
-              className="sm-scramble-icon-btn"
-            >
-              <Copy className="sm-icon" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </section>
+      <PracticeSetupBar
+        strictBlind={strictBlind}
+        setupMovesText={setupMovesText}
+        hasMoves={hasMoves}
+        moveIndex={moveIndex}
+        totalMoves={sequence.moves.length}
+        playing={playing}
+        speed={speed}
+        assisted={assisted}
+        onStepBack={onStepBack}
+        onPlayOrLoadSetup={onPlayOrLoadSetup}
+        onStepForward={onStepForward}
+        onNextSpeed={onNextSpeed}
+        onReplaySequence={onReplaySequence}
+        onCopyText={onCopyText}
+      />
 
       <div className="pr-grid">
         <div className="pr-left-col">
@@ -358,6 +315,27 @@ export function PracticeActiveView({
                   Start next attempt
                 </button>
               </div>
+            ) : solutionLock ? (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="t-well w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] py-2 px-4 text-xs font-medium t-muted cursor-not-allowed"
+                  style={{borderRadius: 'var(--t-radius-btn)'}}
+                >
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  Solution locked (Blind Mode)
+                </button>
+                <button
+                  type="button"
+                  onClick={onUnlockSolutionLock}
+                  className="w-full inline-flex items-center justify-center gap-1 min-h-[36px] text-xs font-medium t-muted hover:underline cursor-pointer"
+                >
+                  <Unlock className="w-3 h-3" aria-hidden="true" />
+                  Unlock solution reveals
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
@@ -369,9 +347,16 @@ export function PracticeActiveView({
               </button>
             )}
 
-            <p className="hidden md:block text-[11px] text-center t-muted">
-              Shortcuts: 1 / Enter Correct · 2 Incorrect · 3 Solution
-            </p>
+            <div className="hidden md:flex items-center justify-center gap-2 text-[11px] t-muted">
+              <span>{solutionLock ? '1 / Enter Correct · 2 Incorrect' : '1 / Enter Correct · 2 Incorrect · 3 Solution'}</span>
+              <button
+                type="button"
+                onClick={onOpenShortcuts}
+                className="underline hover:opacity-80 font-semibold t-accent cursor-pointer"
+              >
+                Shortcuts (?)
+              </button>
+            </div>
           </div>
         </section>
       </div>

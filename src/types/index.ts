@@ -126,6 +126,8 @@ export interface SessionSummary {
   correct: number;
   incorrect: number;
   reveals: number;
+  bestAttemptMs?: number | null;
+  ao5Ms?: number | null;
   startedAt: number;
   completedAt: number;
 }
@@ -141,6 +143,8 @@ export interface PracticeState {
   paceEnabled: boolean;
   paceBpm: number;
   randomAuf: boolean;
+  strictBlind: boolean;
+  solutionLock: boolean;
   startedAt: number | null;
   attemptStarted: number | null;
   assisted: boolean;
@@ -164,6 +168,33 @@ export interface HistoryEntry {
   at: string;
 }
 
+export type SrsQuality = 1 | 3 | 4 | 5;
+
+export interface SrsCardState {
+  reps: number;
+  intervalDays: number;
+  ease: number;
+  dueAt: string;
+  lastReviewedAt: string;
+}
+
+export type MilestoneId = 'first_mastered' | 'streak_7' | 'all_41_learned' | 'all_164_mastered';
+
+export interface MilestoneDef {
+  id: MilestoneId;
+  title: string;
+  subtitle: string;
+  badge: string;
+}
+
+export interface RecognitionStats {
+  totalAnswered: number;
+  totalCorrect: number;
+  bestReactionMs: number | null;
+  recentReactionsMs: number[];
+  caseBestMs: Record<number, number>;
+}
+
 export interface AppState {
   page: PageId;
   caseNo: number;
@@ -179,6 +210,13 @@ export interface AppState {
   custom: Record<string, string[]>;
   practice: PracticeState;
   history: HistoryEntry[];
+  srs: Record<string, SrsCardState>;
+  recognitionStats: RecognitionStats;
+  dailyGoal: number;
+  onboardingCompleted: boolean;
+  milestonesSeen: MilestoneId[];
+  soundFeedback: boolean;
+  hapticFeedback: boolean;
   attempts: number;
   correct: number;
   incorrect: number;

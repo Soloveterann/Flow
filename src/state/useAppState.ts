@@ -1,6 +1,11 @@
-import {useCallback, useEffect, useState} from 'react';
-import {makeSlotKey, SLOTS} from '../data/slots';
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {makeSlotKey} from '../data/slots';
 import {buildGlassCssVars, clampGlassLevel, getThemeDefinition, isSolidTheme} from '../data/themes';
+import {clampDailyGoal} from '../domain/activity';
+import {applyRecognitionResult} from '../domain/flashcard';
+import {getNewMilestones} from '../domain/milestones';
+import {playFeedbackCue} from '../domain/sound';
+import {qualityFromAttempt, updateSrsCard} from '../domain/srs';
 import {loadInitialState, saveState} from '../domain/storage';
 import type {
   AppState,
@@ -9,6 +14,7 @@ import type {
   LearnStatus,
   LearnTabId,
   MaskingMode,
+  MilestoneDef,
   PageId,
   PracticeSessionMode,
   ProgressTabId,
@@ -16,13 +22,36 @@ import type {
   ThemeId,
   TimingBreakdown,
 } from '../types';
+import {
+  reduceRecordPracticeAttempt,
+  reduceRevealSolution,
+  reduceStartPracticeSession,
+  reduceStepPracticeSlot,
+} from './practiceReducer';
 
 export function useAppState() {
   const [state, setState] = useState<AppState>(() => loadInitialState());
+  const [pendingMilestone, setPendingMilestone] = useState<MilestoneDef | null>(null);
+  const soundRef = useRef(state.soundFeedback);
+  const hapticRef = useRef(state.hapticFeedback);
+  soundRef.current = state.soundFeedback;
+  hapticRef.current = state.hapticFeedback;
 
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  useEffect(() => {
+    if (!state.onboardingCompleted) return;
+    const newlyUnlocked = getNewMilestones(state);
+    if (!newlyUnlocked.length) return;
+    setPendingMilestone(newlyUnlocked[0]);
+    setState(prev => ({
+      ...prev,
+      milestonesSeen: Array.from(new Set([...(prev.milestonesSeen || []), ...newlyUnlocked.map(m => m.id)])),
+    }));
+    playFeedbackCue('milestone', {sound: soundRef.current, haptic: hapticRef.current});
+  }, [state.onboardingCompleted, state.practice.mastered, state.learnStatus, state.history.length, state.milestonesSeen]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -154,68 +183,7 @@ export function useAppState() {
 
   const startPracticeSession = useCallback(
     (mode: PracticeSessionMode, cases?: number[], allowedSlots?: SlotName[]) => {
-      setState(prev => {
-        const poolCases =
-          cases && cases.length
-            ? Array.from(new Set(cases.filter(c => Number.isInteger(c) && c >= 1 && c <= 41)))
-            : mode === 'selected'
-              ? [...(prev.practice.pick || [])]
-              : Array.from({length: 41}, (_, idx) => idx + 1);
-        if (!poolCases.length) return prev;
-
-        const filteredSlots =
-          allowedSlots && allowedSlots.length ? SLOTS.filter(s => allowedSlots.includes(s)) : [...SLOTS];
-        const slotsToUse = filteredSlots.length ? filteredSlots : [...SLOTS];
-        const isCaseMastered = (cNo: number) => slotsToUse.every(s => !!prev.practice.mastered[makeSlotKey(cNo, s)]);
-        const remainingCases = poolCases.filter(cNo => !isCaseMastered(cNo));
-        const reviewMode = remainingCases.length === 0;
-
-        let chosenCase: number;
-        if (mode === 'random') {
-          const source = remainingCases.length ? remainingCases : poolCases;
-          chosenCase = source[Math.floor(Math.random() * source.length)];
-        } else {
-          chosenCase = remainingCases[0] ?? poolCases[0];
-        }
-
-        const slotIndices = slotsToUse.map(s => SLOTS.indexOf(s));
-        const eligibleIndices = reviewMode
-          ? slotIndices
-          : slotIndices.filter(idx => !prev.practice.mastered[makeSlotKey(chosenCase, SLOTS[idx])]);
-        const chosenSlotIndex = eligibleIndices.length
-          ? prev.practice.order === 'random'
-            ? eligibleIndices[Math.floor(Math.random() * eligibleIndices.length)]
-            : eligibleIndices[0]
-          : (slotIndices[0] ?? 0);
-
-        return {
-          ...prev,
-          page: 'practice',
-          practice: {
-            ...prev.practice,
-            caseNo: chosenCase,
-            slotIndex: chosenSlotIndex,
-            session: {
-              mode,
-              cases: poolCases,
-              allowedSlots: slotsToUse.length < SLOTS.length ? slotsToUse : undefined,
-              startedAt: Date.now(),
-              attempts: 0,
-              correct: 0,
-              incorrect: 0,
-              reveals: 0,
-              reviewMode,
-              reviewStreaks: {},
-              reviewMastered: {},
-            },
-            lastSummary: null,
-            active: true,
-            paused: false,
-            assisted: false,
-            attemptStarted: Date.now(),
-          },
-        };
-      });
+      setState(prev => reduceStartPracticeSession(prev, mode, cases, allowedSlots));
     },
     [],
   );
@@ -225,208 +193,27 @@ export function useAppState() {
   }, []);
 
   const recordPracticeAttempt = useCallback((isCorrect: boolean, durationMs?: number, timing?: TimingBreakdown) => {
+    let masteredCue = false;
+    let graded = true;
     setState(prev => {
-      if (isCorrect && prev.practice.assisted) return prev;
-      const caseNo = prev.practice.caseNo;
-      const slot = SLOTS[prev.practice.slotIndex] || SLOTS[0];
-      const key = makeSlotKey(caseNo, slot);
-      const session = prev.practice.session;
-      const isReview = !!session?.reviewMode;
-      const allowedSlots = session?.allowedSlots && session.allowedSlots.length ? session.allowedSlots : [...SLOTS];
-      const allowedIndices = allowedSlots.map(s => SLOTS.indexOf(s));
-      const curStreak = isReview ? session?.reviewStreaks?.[key] || 0 : prev.practice.streaks[key] || 0;
-      const dur =
-        typeof durationMs === 'number'
-          ? Math.max(0, Math.round(durationMs))
-          : prev.practice.attemptStarted
-            ? Math.max(0, Date.now() - prev.practice.attemptStarted)
-            : null;
-      const recognitionMs =
-        typeof timing?.recognitionMs === 'number' ? Math.max(0, Math.round(timing.recognitionMs)) : null;
-      const executionMs = typeof timing?.executionMs === 'number' ? Math.max(0, Math.round(timing.executionMs)) : null;
-      const nextElapsed = prev.practice.timer && dur !== null ? [...prev.elapsed, dur] : prev.elapsed;
-      const streaks = {...prev.practice.streaks};
-      const mastered = {...prev.practice.mastered};
-      const reviewStreaks = {...(session?.reviewStreaks || {})};
-      const reviewMastered = {...(session?.reviewMastered || {})};
-      const sessAttempts = (session?.attempts || 0) + 1;
-      const sessCorrect = (session?.correct || 0) + (isCorrect ? 1 : 0);
-      const sessIncorrect = (session?.incorrect || 0) + (isCorrect ? 0 : 1);
-      const sessReveals = session?.reveals || 0;
-
-      let nextCaseNo = caseNo;
-      let nextSlotIndex = prev.practice.slotIndex;
-      let nextActive = prev.practice.active;
-      let nextSession = session
-        ? {...session, attempts: sessAttempts, correct: sessCorrect, incorrect: sessIncorrect, reviewStreaks, reviewMastered}
-        : null;
-      let nextSummary = prev.practice.lastSummary || null;
-      let nextPage = prev.page;
-      let nextCompletedAt = prev.completedAt ?? null;
-
-      if (isCorrect) {
-        const nextStreak = Math.min(3, curStreak + 1);
-        if (isReview) {
-          reviewStreaks[key] = nextStreak;
-        } else {
-          streaks[key] = nextStreak;
-        }
-        if (nextStreak >= 3) {
-          if (isReview) {
-            reviewMastered[key] = true;
-          } else {
-            mastered[key] = true;
-          }
-          const isSlotDone = (cNo: number, sName: SlotName) => !!(isReview ? reviewMastered : mastered)[makeSlotKey(cNo, sName)];
-          const isCaseDone = (cNo: number) => allowedSlots.every(s => isSlotDone(cNo, s));
-          const remainingInCase = allowedIndices.filter(idx => !isSlotDone(caseNo, SLOTS[idx]));
-          if (remainingInCase.length > 0) {
-            nextSlotIndex =
-              prev.practice.order === 'random'
-                ? remainingInCase[Math.floor(Math.random() * remainingInCase.length)]
-                : remainingInCase[0];
-          } else if (
-            !isReview &&
-            Array.from({length: 41}, (_, idx) => idx + 1).every(cNo => SLOTS.every(s => !!mastered[makeSlotKey(cNo, s)]))
-          ) {
-            nextCompletedAt ||= new Date().toISOString();
-            nextPage = 'complete';
-            nextActive = false;
-          } else {
-            const sessCases = session?.cases && session.cases.length ? session.cases : Array.from({length: 41}, (_, idx) => idx + 1);
-            const sessMode = session?.mode || 'all';
-            const remainingCases = sessCases.filter(cNo => !isCaseDone(cNo));
-            if (!remainingCases.length) {
-              nextActive = false;
-              nextSummary = {
-                mode: sessMode,
-                cases: sessCases,
-                allowedSlots: session?.allowedSlots,
-                attempts: sessAttempts,
-                correct: sessCorrect,
-                incorrect: sessIncorrect,
-                reveals: sessReveals,
-                startedAt: session?.startedAt || Date.now(),
-                completedAt: Date.now(),
-              };
-              nextSession = null;
-            } else {
-              nextCaseNo =
-                sessMode === 'random'
-                  ? remainingCases[Math.floor(Math.random() * remainingCases.length)]
-                  : remainingCases.find(cNo => cNo > caseNo) || remainingCases[0];
-              const nextCaseSlots = allowedIndices.filter(idx => !isSlotDone(nextCaseNo, SLOTS[idx]));
-              nextSlotIndex = nextCaseSlots.length
-                ? prev.practice.order === 'random'
-                  ? nextCaseSlots[Math.floor(Math.random() * nextCaseSlots.length)]
-                  : nextCaseSlots[0]
-                : (allowedIndices[0] ?? 0);
-            }
-          }
-        }
-      } else {
-        if (isReview) {
-          reviewStreaks[key] = 0;
-        } else {
-          streaks[key] = 0;
-        }
+      if (isCorrect && prev.practice.assisted) {
+        graded = false;
+        return prev;
       }
-
-      return {
-        ...prev,
-        page: nextPage,
-        completedAt: nextCompletedAt,
-        attempts: prev.attempts + 1,
-        correct: prev.correct + (isCorrect ? 1 : 0),
-        incorrect: prev.incorrect + (isCorrect ? 0 : 1),
-        elapsed: nextElapsed,
-        history: [
-          ...prev.history,
-          {
-            case: caseNo,
-            slot,
-            result: isCorrect ? 'correct' : 'incorrect',
-            durationMs: dur,
-            recognitionMs,
-            executionMs,
-            at: new Date().toISOString(),
-          },
-        ],
-        practice: {
-          ...prev.practice,
-          caseNo: nextCaseNo,
-          slotIndex: nextSlotIndex,
-          streaks,
-          mastered,
-          assisted: false,
-          attemptStarted: Date.now(),
-          active: nextActive,
-          session: nextSession,
-          lastSummary: nextSummary,
-        },
-      };
+      const res = reduceRecordPracticeAttempt(prev, isCorrect, durationMs, timing);
+      masteredCue = res.newlyMasteredSlot;
+      return res.next;
     });
-  }, []);
-
-  const recordLookaheadSolve = useCallback((caseNo: number, slot: SlotName, durationMs?: number, timing?: TimingBreakdown) => {
-    setState(prev => {
-      const dur = typeof durationMs === 'number' ? Math.max(0, Math.round(durationMs)) : null;
-      const recognitionMs =
-        typeof timing?.recognitionMs === 'number' ? Math.max(0, Math.round(timing.recognitionMs)) : null;
-      const executionMs = typeof timing?.executionMs === 'number' ? Math.max(0, Math.round(timing.executionMs)) : null;
-      return {
-        ...prev,
-        attempts: prev.attempts + 1,
-        correct: prev.correct + 1,
-        elapsed: dur === null ? prev.elapsed : [...prev.elapsed, dur],
-        history: [
-          ...prev.history,
-          {
-            case: caseNo,
-            slot,
-            result: 'correct',
-            durationMs: dur,
-            recognitionMs,
-            executionMs,
-            at: new Date().toISOString(),
-          },
-        ],
-      };
-    });
+    if (graded) {
+      playFeedbackCue(isCorrect ? (masteredCue ? 'mastered' : 'correct') : 'incorrect', {
+        sound: soundRef.current,
+        haptic: hapticRef.current,
+      });
+    }
   }, []);
 
   const revealSolution = useCallback(() => {
-    setState(prev => {
-      if (prev.practice.assisted) return prev;
-      const caseNo = prev.practice.caseNo;
-      const slot = SLOTS[prev.practice.slotIndex] || SLOTS[0];
-      const key = makeSlotKey(caseNo, slot);
-      const session = prev.practice.session;
-      const dur = prev.practice.attemptStarted ? Math.max(0, Date.now() - prev.practice.attemptStarted) : null;
-      return {
-        ...prev,
-        reveals: prev.reveals + 1,
-        history: [
-          ...prev.history,
-          {case: caseNo, slot, result: 'assisted', durationMs: dur, at: new Date().toISOString()},
-        ],
-        practice: {
-          ...prev.practice,
-          streaks: session?.reviewMode ? prev.practice.streaks : {...prev.practice.streaks, [key]: 0},
-          session: session
-            ? {
-                ...session,
-                reveals: (session.reveals || 0) + 1,
-                reviewStreaks: session.reviewMode
-                  ? {...(session.reviewStreaks || {}), [key]: 0}
-                  : session.reviewStreaks,
-              }
-            : null,
-          assisted: true,
-          attemptStarted: Date.now(),
-        },
-      };
-    });
+    setState(prev => reduceRevealSolution(prev));
   }, []);
 
   const startNewAttempt = useCallback(() => {
@@ -441,40 +228,7 @@ export function useAppState() {
   }, []);
 
   const stepPracticeSlot = useCallback((dir: -1 | 1) => {
-    setState(prev => {
-      const caseNo = prev.practice.caseNo;
-      const slotIndex = prev.practice.slotIndex;
-      const allowedIndices = (
-        prev.practice.session?.allowedSlots && prev.practice.session.allowedSlots.length
-          ? prev.practice.session.allowedSlots
-          : [...SLOTS]
-      ).map(s => SLOTS.indexOf(s));
-      const pos = Math.max(0, allowedIndices.indexOf(slotIndex));
-      const sessCases =
-        prev.practice.session?.cases && prev.practice.session.cases.length
-          ? prev.practice.session.cases
-          : Array.from({length: 41}, (_, idx) => idx + 1);
-      let nextCaseNo = caseNo;
-      let nextSlotIndex = slotIndex;
-      if (dir < 0) {
-        if (pos > 0) {
-          nextSlotIndex = allowedIndices[pos - 1];
-        } else {
-          const cIdx = sessCases.indexOf(caseNo);
-          nextCaseNo = cIdx > 0 ? sessCases[cIdx - 1] : sessCases[sessCases.length - 1];
-          nextSlotIndex = allowedIndices[allowedIndices.length - 1] ?? 0;
-        }
-      } else if (pos < allowedIndices.length - 1) {
-        nextSlotIndex = allowedIndices[pos + 1];
-      } else {
-        nextCaseNo = sessCases.find(c => c > caseNo) || sessCases[0];
-        nextSlotIndex = allowedIndices[0] ?? 0;
-      }
-      return {
-        ...prev,
-        practice: {...prev.practice, caseNo: nextCaseNo, slotIndex: nextSlotIndex, assisted: false, attemptStarted: Date.now()},
-      };
-    });
+    setState(prev => reduceStepPracticeSlot(prev, dir));
   }, []);
 
   const pausePractice = useCallback(() => {
@@ -509,33 +263,98 @@ export function useAppState() {
     }));
   }, []);
 
-  const setTheme = useCallback((theme: ThemeId) => {
-    setState(prev => ({...prev, theme}));
-  }, []);
-
-  const setColorMode = useCallback((colorMode: ColorMode) => {
-    setState(prev => ({...prev, colorMode}));
-  }, []);
-
-  const toggleColorMode = useCallback(() => {
-    setState(prev => ({...prev, colorMode: prev.colorMode === 'dark' ? 'light' : 'dark'}));
-  }, []);
-
-  const setGlassLevel = useCallback((glassLevel: number) => {
-    setState(prev => ({...prev, glassLevel: clampGlassLevel(glassLevel)}));
-  }, []);
-
-  const setCrossColor = useCallback((crossColor: CrossColor) => {
-    setState(prev => ({...prev, crossColor}));
-  }, []);
-
-  const setMaskingMode = useCallback((maskingMode: MaskingMode) => {
-    setState(prev => ({...prev, maskingMode}));
-  }, []);
+  const setTheme = useCallback((theme: ThemeId) => setState(prev => ({...prev, theme})), []);
+  const setColorMode = useCallback((colorMode: ColorMode) => setState(prev => ({...prev, colorMode})), []);
+  const toggleColorMode = useCallback(
+    () => setState(prev => ({...prev, colorMode: prev.colorMode === 'dark' ? 'light' : 'dark'})),
+    [],
+  );
+  const setGlassLevel = useCallback(
+    (glassLevel: number) => setState(prev => ({...prev, glassLevel: clampGlassLevel(glassLevel)})),
+    [],
+  );
+  const setCrossColor = useCallback((crossColor: CrossColor) => setState(prev => ({...prev, crossColor})), []);
+  const setMaskingMode = useCallback((maskingMode: MaskingMode) => setState(prev => ({...prev, maskingMode})), []);
+  const setDailyGoal = useCallback(
+    (dailyGoal: number) => setState(prev => ({...prev, dailyGoal: clampDailyGoal(dailyGoal)})),
+    [],
+  );
+  const completeOnboarding = useCallback(
+    () => setState(prev => ({...prev, onboardingCompleted: true})),
+    [],
+  );
+  const reopenOnboarding = useCallback(
+    () => setState(prev => ({...prev, onboardingCompleted: false})),
+    [],
+  );
+  const setSoundFeedback = useCallback(
+    (soundFeedback: boolean) => setState(prev => ({...prev, soundFeedback})),
+    [],
+  );
+  const setHapticFeedback = useCallback(
+    (hapticFeedback: boolean) => setState(prev => ({...prev, hapticFeedback})),
+    [],
+  );
+  const setStrictBlind = useCallback(
+    (strictBlind: boolean) =>
+      setState(prev => ({
+        ...prev,
+        practice: {
+          ...prev.practice,
+          strictBlind,
+          solutionLock: strictBlind ? prev.practice.solutionLock : false,
+        },
+      })),
+    [],
+  );
+  const setSolutionLock = useCallback(
+    (solutionLock: boolean) =>
+      setState(prev => ({
+        ...prev,
+        practice: {
+          ...prev.practice,
+          solutionLock,
+          strictBlind: solutionLock ? true : prev.practice.strictBlind,
+        },
+      })),
+    [],
+  );
+  const recordRecognitionAttempt = useCallback(
+    (caseNo: number, slot: SlotName, isCorrect: boolean, reactionMs: number): {isNewPb: boolean; ao5Ms: number | null} => {
+      let isNewPb = false;
+      let ao5Ms: number | null = null;
+      const now = new Date();
+      const key = makeSlotKey(caseNo, slot);
+      setState(prev => {
+        const res = applyRecognitionResult(prev.recognitionStats, {caseNo, correct: isCorrect, reactionMs});
+        isNewPb = res.isNewPb;
+        ao5Ms = res.ao5Ms;
+        const quality = qualityFromAttempt(isCorrect, false, reactionMs);
+        return {
+          ...prev,
+          recognitionStats: res.next,
+          srs: {
+            ...prev.srs,
+            [key]: updateSrsCard(prev.srs[key], quality, now),
+          },
+        };
+      });
+      playFeedbackCue(isCorrect ? (isNewPb ? 'mastered' : 'correct') : 'incorrect', {
+        sound: soundRef.current,
+        haptic: hapticRef.current,
+      });
+      return {isNewPb, ao5Ms};
+    },
+    [],
+  );
+  const importBackupState = useCallback((nextState: AppState) => setState(nextState), []);
+  const dismissMilestone = useCallback(() => setPendingMilestone(null), []);
 
   return {
     state,
     setState,
+    pendingMilestone,
+    dismissMilestone,
     navigate,
     setLearnTab,
     setProgressTab,
@@ -552,7 +371,6 @@ export function useAppState() {
     startPracticeSession,
     dismissSessionSummary,
     recordPracticeAttempt,
-    recordLookaheadSolve,
     revealSolution,
     startNewAttempt,
     visitPracticeSlot,
@@ -567,5 +385,14 @@ export function useAppState() {
     setGlassLevel,
     setCrossColor,
     setMaskingMode,
+    setDailyGoal,
+    completeOnboarding,
+    reopenOnboarding,
+    setSoundFeedback,
+    setHapticFeedback,
+    setStrictBlind,
+    setSolutionLock,
+    recordRecognitionAttempt,
+    importBackupState,
   };
 }

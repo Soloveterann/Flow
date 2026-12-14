@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Moon, Palette, Settings, Sun} from 'lucide-react';
+import {HelpCircle, Moon, Palette, Settings, Sun} from 'lucide-react';
 import {getGlassLabel, getThemeDefinition, isSolidTheme} from '../data/themes';
 import {F2L_THEME_SHEET_EVENT, useF2LPWA} from '../hooks/usePwa';
 import type {ColorMode, PageId, ThemeId} from '../types';
@@ -69,6 +69,7 @@ export interface HeaderProps {
   onSelectColorMode: (mode: ColorMode) => void;
   onToggleColorMode: () => void;
   onChangeGlassLevel: (level: number) => void;
+  onOpenShortcuts?: () => void;
 }
 
 export function Header({
@@ -81,6 +82,7 @@ export function Header({
   onSelectColorMode,
   onToggleColorMode,
   onChangeGlassLevel,
+  onOpenShortcuts,
 }: HeaderProps) {
   const activeTab = currentPage === 'complete' ? 'practice' : currentPage === 'guide' ? 'learn' : currentPage;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -147,6 +149,18 @@ export function Header({
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          {onOpenShortcuts && (
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              aria-label="Keyboard shortcuts (?)"
+              title="Keyboard shortcuts (?)"
+              className="hidden md:inline-flex t-btn-secondary w-11 h-11 min-w-[44px] min-h-[44px] items-center justify-center shrink-0 cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleColorMode}

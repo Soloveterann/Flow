@@ -1,12 +1,15 @@
 import {useMemo, useState} from 'react';
 import {F2L_CASES} from '../data/cases';
 import {makeSlotKey, SLOTS} from '../data/slots';
-import type {AppState, SlotName} from '../types';
-import {Flame, Target, Timer, Trophy} from 'lucide-react';
+import type {AppState, SlotName, ToastState} from '../types';
+import {CalendarClock, Flame, Share2, Target, Timer, Trophy, Zap} from 'lucide-react';
 import {AnimNum} from '../components/AnimNum';
 import {ActivityHeatmap} from '../components/ActivityHeatmap';
 import {ProgressRing} from '../components/ProgressRing';
+import {ShareCardModal} from '../components/ShareCardModal';
 import {computeStreak, countsByDay} from '../domain/activity';
+import {computeWcaAo5, formatLatencySec} from '../domain/flashcard';
+import {summarizeSrsQueue} from '../domain/srs';
 
 const SLOT_SHORT_LABELS: Record<SlotName, string> = {
   'Front Right': 'FR',
@@ -21,6 +24,7 @@ export interface ProgressPageProps {
   onPracticeCases: (cases: number[]) => void;
   onPracticeSlot?: (slot: SlotName) => void;
   onOpenLookahead: () => void;
+  onToast: (text: string, tone?: ToastState['tone']) => void;
 }
 
 export function ProgressPage({
@@ -29,7 +33,9 @@ export function ProgressPage({
   onPracticeCases,
   onPracticeSlot,
   onOpenLookahead,
+  onToast,
 }: ProgressPageProps) {
+  const [shareOpen, setShareOpen] = useState(false);
   const mastered = state.practice.mastered || {};
   const casesMastered = F2L_CASES.filter(c => SLOTS.every(s => !!mastered[makeSlotKey(c.case, s)])).length;
   const slotsMastered = Object.keys(mastered).filter(k => mastered[k]).length;
@@ -48,6 +54,7 @@ export function ProgressPage({
   const dayCounts = useMemo(() => countsByDay(history), [history]);
   const streak = useMemo(() => computeStreak(dayCounts), [dayCounts]);
   const activeDays = dayCounts.size;
+  const srsQueue = useMemo(() => summarizeSrsQueue(state.srs || {}), [state.srs]);
   const [heatWeeks] = useState(() => (typeof window !== 'undefined' && window.innerWidth >= 900 ? 34 : 16));
 
   const timedRows = useMemo(() => {
@@ -94,15 +101,25 @@ export function ProgressPage({
             {casesMastered}/41 cases · {slotsMastered}/164 slots mastered
           </p>
         </div>
-        {isBlank && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onOpenLookahead}
-            className="t-btn-primary px-4 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer"
+            onClick={() => setShareOpen(true)}
+            className="t-btn-secondary inline-flex items-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
-            Start Practice
+            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+            Share Card
           </button>
-        )}
+          {isBlank && (
+            <button
+              type="button"
+              onClick={onOpenLookahead}
+              className="t-btn-primary px-4 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              Start Practice
+            </button>
+          )}
+        </div>
       </div>
 
       <section className="t-card fx-pr-hero">
@@ -172,6 +189,28 @@ export function ProgressPage({
           </span>
         </div>
         <ActivityHeatmap counts={dayCounts} weeks={heatWeeks} />
+        <div className="t-well px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs min-w-0">
+            <CalendarClock className="w-4 h-4 t-accent shrink-0" aria-hidden="true" />
+            <span className="t-text font-medium tabular-nums">
+              {srsQueue.dueSlots > 0
+                ? `${srsQueue.dueSlots} slot${srsQueue.dueSlots === 1 ? '' : 's'} due now across ${srsQueue.dueCases.length} case${srsQueue.dueCases.length === 1 ? '' : 's'}`
+                : srsQueue.trackedSlots > 0
+                  ? `${srsQueue.trackedSlots} slots scheduled in SM-2 · all caught up today`
+                  : 'Complete practice attempts to build your SM-2 review schedule'}
+            </span>
+          </div>
+          {srsQueue.dueCases.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onPracticeCases(srsQueue.dueCases)}
+              className="t-btn-accent-soft px-3 min-h-[36px] text-xs font-semibold cursor-pointer shrink-0"
+              style={{borderRadius: 'var(--t-radius-btn)'}}
+            >
+              Drill Due Cases
+            </button>
+          )}
+        </div>
       </section>
 
       <section className="pr-slots" aria-label="Mastery by slot angle">
@@ -192,6 +231,58 @@ export function ProgressPage({
             </div>
           </button>
         ))}
+      </section>
+
+      <section className="t-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="text-base font-semibold t-text inline-flex items-center gap-1.5">
+              <Zap className="w-4 h-4 t-accent" aria-hidden="true" />
+              <span>Recognition flashcard speed</span>
+            </h2>
+            <p className="text-xs t-muted tabular-nums">
+              {state.recognitionStats.totalAnswered > 0
+                ? `${state.recognitionStats.totalCorrect}/${state.recognitionStats.totalAnswered} spotted · WCA trimmed Ao5`
+                : 'Spot F2L cases in the Practice Recognition Quiz to record PB and Ao5'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenLookahead}
+            className="t-btn-secondary px-3.5 min-h-[44px] text-xs font-semibold whitespace-nowrap cursor-pointer"
+          >
+            Open Recognition Quiz
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="t-well p-3">
+            <div className="text-base sm:text-lg font-bold font-mono tabular-nums t-text">
+              {state.recognitionStats.totalAnswered > 0
+                ? `${Math.round((state.recognitionStats.totalCorrect / state.recognitionStats.totalAnswered) * 100)}%`
+                : 'No data'}
+            </div>
+            <div className="text-[11px] t-muted">Quiz accuracy</div>
+          </div>
+          <div className="t-well p-3">
+            <div className="text-base sm:text-lg font-bold font-mono tabular-nums t-text">
+              {formatLatencySec(state.recognitionStats.bestReactionMs)}
+            </div>
+            <div className="text-[11px] t-muted">Recognition PB</div>
+          </div>
+          <div className="t-well p-3">
+            <div className="text-base sm:text-lg font-bold font-mono tabular-nums t-text">
+              {formatLatencySec(computeWcaAo5(state.recognitionStats.recentReactionsMs))}
+            </div>
+            <div className="text-[11px] t-muted">Rolling Ao5</div>
+          </div>
+          <div className="t-well p-3">
+            <div className="text-base sm:text-lg font-bold font-mono tabular-nums t-text">
+              {Object.keys(state.recognitionStats.caseBestMs || {}).length}/41
+            </div>
+            <div className="text-[11px] t-muted">Cases benchmarked</div>
+          </div>
+        </div>
       </section>
 
       <section className="t-card p-5 sm:p-6 space-y-4">
@@ -293,6 +384,13 @@ export function ProgressPage({
           </button>
         </section>
       )}
+
+      <ShareCardModal
+        open={shareOpen}
+        state={state}
+        onClose={() => setShareOpen(false)}
+        onToast={onToast}
+      />
     </div>
   );
 }

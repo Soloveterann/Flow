@@ -2,31 +2,28 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {F2L_CASES, getCaseByNumber} from '../data/cases';
 import {makeSlotKey, SLOTS} from '../data/slots';
 import {combineAlgWithAuf, tokenizeMoves} from '../domain/cube';
+import type {FlashcardAttemptRecord, FlashcardConfig, FlashcardSummary} from '../domain/flashcard';
 import {generateDisguisedScramble, pickRandomAuf} from '../domain/scramble';
+import {playFeedbackCue} from '../domain/sound';
+import {summarizeSrsQueue} from '../domain/srs';
+import {usePracticeKeyboard} from '../hooks/usePracticeKeyboard';
+import {usePracticeStagePlayer} from '../hooks/usePracticeStagePlayer';
 import type {
   AppState,
   CrossColor,
-  CubeSequence,
   MaskingMode,
   PracticeOrder,
   PracticeSessionMode,
   SlotBadgeInfo,
   SlotName,
-  StageStepRequest,
   TimingBreakdown,
 } from '../types';
 import {PracticeActiveView} from '../components/practice/PracticeActiveView';
 import {PracticeCustomPicker} from '../components/practice/PracticeCustomPicker';
 import {PracticeLobby} from '../components/practice/PracticeLobby';
 import {PracticeCompleteView, PracticePausedView} from '../components/practice/PracticeStatusViews';
-
-const SPEEDS = [0.5, 1, 1.5, 2] as const;
-
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
+import {RecognitionQuizSummary} from '../components/practice/RecognitionQuizSummary';
+import {RecognitionQuizView} from '../components/practice/RecognitionQuizView';
 
 export interface PracticePageProps {
   state: AppState;
@@ -46,9 +43,18 @@ export interface PracticePageProps {
   onChangeOrder: (order: PracticeOrder) => void;
   onToggleTimer: (enabled: boolean) => void;
   onToggleRandomAuf: (enabled: boolean) => void;
+  onToggleStrictBlind: (enabled: boolean) => void;
+  onToggleSolutionLock: (enabled: boolean) => void;
+  onRecordRecognition: (
+    caseNo: number,
+    slot: SlotName,
+    correct: boolean,
+    reactionMs: number,
+  ) => {isNewPb: boolean; ao5Ms: number | null};
   onChangeMasking: (mode: MaskingMode) => void;
   onChangeCrossColor: (color: CrossColor) => void;
   onCopyText: (text: string) => void;
+  onOpenShortcuts: () => void;
 }
 
 export function PracticePage({
@@ -69,9 +75,13 @@ export function PracticePage({
   onChangeOrder,
   onToggleTimer,
   onToggleRandomAuf,
+  onToggleStrictBlind,
+  onToggleSolutionLock,
+  onRecordRecognition,
   onChangeMasking,
   onChangeCrossColor,
   onCopyText,
+  onOpenShortcuts,
 }: PracticePageProps) {
   const activeSlot = SLOTS[state.practice.slotIndex] || SLOTS[0];
   const caseNo = state.practice.caseNo || 1;
@@ -84,6 +94,13 @@ export function PracticePage({
   const picked = state.practice.pick || [];
 
   const [setupTab, setSetupTab] = useState<'drills' | 'picker'>('drills');
+  const [quizSession, setQuizSession] = useState<{config: FlashcardConfig; poolCases: number[]} | null>(null);
+  const [quizSummary, setQuizSummary] = useState<{
+    config: FlashcardConfig;
+    poolCases: number[];
+    summary: FlashcardSummary;
+    records: FlashcardAttemptRecord[];
+  } | null>(null);
   const [gradeFlash, setGradeFlash] = useState<{id: number; ok: boolean} | null>(null);
   const [pickerGroup, setPickerGroup] = useState('All groups');
   const [pickerQuery, setPickerQuery] = useState('');
@@ -102,11 +119,24 @@ export function PracticePage({
   const [timerReset, setTimerReset] = useState(0);
   const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const [splitVal, setSplitVal] = useState<TimingBreakdown | null>(null);
-  const [speed, setSpeed] = useState(1);
-  const [moveIndex, setMoveIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [toggleSignal, setToggleSignal] = useState(0);
-  const [stepRequest, setStepRequest] = useState<StageStepRequest | null>(null);
+  const {
+    speed,
+    moveIndex,
+    setMoveIndex,
+    playing,
+    setPlaying,
+    toggleSignal,
+    setToggleSignal,
+    stepRequest,
+    setStepRequest,
+    sequence,
+    setSequence,
+    nextSpeed,
+    playOrLoadSetup,
+    stepBack,
+    stepForward,
+    replaySequence,
+  } = usePracticeStagePlayer(setupMovesText);
 
   const groups = useMemo(() => ['All groups', ...Array.from(new Set(F2L_CASES.map(c => c.group)))], []);
   const isCaseMastered = (cNo: number) =>
@@ -129,14 +159,9 @@ export function PracticePage({
     () => F2L_CASES.filter(c => !isCaseMastered(c.case)).map(c => c.case),
     [state.practice.mastered],
   );
+  const srsQueue = useMemo(() => summarizeSrsQueue(state.srs || {}), [state.srs]);
 
   const algMovesText = combineAlgWithAuf(preferredAlg, auf);
-  const [sequence, setSequence] = useState<CubeSequence>(() => ({
-    id: 1,
-    base: setupMovesText,
-    moves: [],
-    autoPlay: false,
-  }));
 
   useEffect(() => {
     if (lastAttemptSigRef.current === attemptSig) return;
@@ -185,43 +210,14 @@ export function PracticePage({
     onNewAttempt();
   };
 
-  const gradeRef = useRef(gradeAttempt);
-  const revealRef = useRef(onReveal);
-  const restartRef = useRef(restartAttempt);
-  const assistedRef = useRef(state.practice.assisted);
-  gradeRef.current = gradeAttempt;
-  revealRef.current = onReveal;
-  restartRef.current = restartAttempt;
-  assistedRef.current = state.practice.assisted;
-
-  useEffect(() => {
-    if (!state.practice.active || state.practice.paused || state.page !== 'practice') return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || isEditableElement(ev.target) || document.querySelector('[role="dialog"]')) {
-        return;
-      }
-      if (ev.key === '1' || ev.key === 'Enter') {
-        if (assistedRef.current) {
-          if (ev.key === 'Enter') {
-            ev.preventDefault();
-            restartRef.current();
-          }
-        } else {
-          ev.preventDefault();
-          gradeRef.current(true);
-        }
-      } else if (ev.key === '2') {
-        ev.preventDefault();
-        gradeRef.current(false);
-      } else if (ev.key === '3') {
-        ev.preventDefault();
-        if (assistedRef.current) restartRef.current();
-        else revealRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [state.practice.active, state.practice.paused, state.page]);
+  usePracticeKeyboard({
+    enabled: state.practice.active && !state.practice.paused && state.page === 'practice',
+    assisted: state.practice.assisted,
+    solutionLock: state.practice.solutionLock,
+    onGrade: gradeAttempt,
+    onReveal,
+    onRestart: restartAttempt,
+  });
 
   if (state.page === 'complete') {
     return (
@@ -237,30 +233,90 @@ export function PracticePage({
   }
 
   if (!state.practice.active) {
+    if (quizSession) {
+      return (
+        <RecognitionQuizView
+          state={state}
+          poolCases={quizSession.poolCases}
+          config={quizSession.config}
+          onRecordAttempt={onRecordRecognition}
+          onComplete={(summary, records) => {
+            setQuizSummary({config: quizSession.config, poolCases: quizSession.poolCases, summary, records});
+            setQuizSession(null);
+          }}
+          onExit={() => setQuizSession(null)}
+          onChangeMasking={onChangeMasking}
+          onChangeCrossColor={onChangeCrossColor}
+        />
+      );
+    }
+
+    if (quizSummary) {
+      return (
+        <RecognitionQuizSummary
+          summary={quizSummary.summary}
+          records={quizSummary.records}
+          overallPbMs={state.recognitionStats.bestReactionMs}
+          onPlayAgain={() => {
+            const {config, poolCases} = quizSummary;
+            setQuizSummary(null);
+            setQuizSession({config, poolCases});
+          }}
+          onDrillMissed={missed => {
+            setQuizSummary(null);
+            onStartSession('selected', missed);
+          }}
+          onBackToLobby={() => setQuizSummary(null)}
+        />
+      );
+    }
+
+    const startQuiz = (cfg: FlashcardConfig) => {
+      const allCases = F2L_CASES.map(c => c.case);
+      const poolCases =
+        cfg.source === 'learning' && learningCases.length
+          ? learningCases
+          : cfg.source === 'due' && srsQueue.dueCases.length
+            ? srsQueue.dueCases
+            : cfg.source === 'picked' && picked.length
+              ? picked
+              : allCases;
+      setQuizSummary(null);
+      setQuizSession({config: cfg, poolCases});
+    };
+
     const masteredCasesCount = Array.from({length: 41}, (_, idx) => idx + 1).filter(isCaseMastered).length;
     const thirdDrill =
-      learningCases.length > 0
+      srsQueue.dueCases.length > 0
         ? {
-            title: 'Learning Cases',
-            desc: `Drill ${learningCases.length} marked Learning`,
-            action: () => onStartSession('selected', learningCases),
+            title: 'SM-2 Due Queue',
+            desc: `${srsQueue.dueSlots} slot${srsQueue.dueSlots === 1 ? '' : 's'} due across ${srsQueue.dueCases.length} cases`,
+            action: () => onStartSession('selected', srsQueue.dueCases),
           }
-        : unmasteredCases.length > 0
+        : learningCases.length > 0
           ? {
-              title: 'Unmastered Set',
-              desc: `Drill ${unmasteredCases.length} unmastered cases`,
-              action: () => onStartSession('selected', unmasteredCases),
+              title: 'Learning Cases',
+              desc: `Drill ${learningCases.length} marked Learning`,
+              action: () => onStartSession('selected', learningCases),
             }
-          : {
-              title: 'All 41 Cases',
-              desc: 'Review full library across slots',
-              action: () => onStartSession('all'),
-            };
+          : unmasteredCases.length > 0
+            ? {
+                title: 'Unmastered Set',
+                desc: `Drill ${unmasteredCases.length} unmastered cases`,
+                action: () => onStartSession('selected', unmasteredCases),
+              }
+            : {
+                title: 'All 41 Cases',
+                desc: 'Review full library across slots',
+                action: () => onStartSession('all'),
+              };
 
     return (
       <PracticeLobby
         masteredCasesCount={masteredCasesCount}
         learningCount={learningCases.length}
+        dueSlotsCount={srsQueue.dueSlots}
+        dueCasesCount={srsQueue.dueCases.length}
         pickedCount={picked.length}
         setupTab={setupTab}
         onChangeSetupTab={setSetupTab}
@@ -273,6 +329,12 @@ export function PracticePage({
         onToggleTimer={onToggleTimer}
         randomAuf={!!state.practice.randomAuf}
         onToggleRandomAuf={onToggleRandomAuf}
+        strictBlind={!!state.practice.strictBlind}
+        onToggleStrictBlind={onToggleStrictBlind}
+        solutionLock={!!state.practice.solutionLock}
+        onToggleSolutionLock={onToggleSolutionLock}
+        recognitionStats={state.recognitionStats}
+        onStartQuiz={startQuiz}
         thirdDrill={thirdDrill}
         customPickerNode={
           <PracticeCustomPicker
@@ -326,41 +388,6 @@ export function PracticePage({
     slotBadges[sName] = isM ? {mastered: true, label: 'Mastered'} : {label: `${st}/3`};
   }
 
-  const nextSpeed = () => {
-    setSpeed(current => SPEEDS[(SPEEDS.indexOf(current as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]);
-  };
-
-  const hasMoves = sequence.moves.length > 0;
-  const playOrLoadSetup = () => {
-    if (hasMoves) {
-      setToggleSignal(v => v + 1);
-    } else {
-      setSequence(prev => ({id: prev.id + 1, base: '', moves: tokenizeMoves(setupMovesText), autoPlay: true}));
-    }
-  };
-  const stepBack = () => {
-    if (!hasMoves || moveIndex <= 0) return;
-    setStepRequest({id: Date.now() + Math.random(), dir: -1});
-  };
-  const stepForward = () => {
-    if (!hasMoves) {
-      const moves = tokenizeMoves(setupMovesText);
-      if (!moves.length) return;
-      setSequence(prev => ({id: prev.id + 1, base: '', moves, autoPlay: false}));
-      setStepRequest({id: Date.now() + Math.random(), dir: 1});
-      return;
-    }
-    if (moveIndex >= sequence.moves.length) return;
-    setStepRequest({id: Date.now() + Math.random(), dir: 1});
-  };
-  const replaySequence = () => {
-    if (hasMoves) {
-      setSequence(prev => ({...prev, id: prev.id + 1, autoPlay: true}));
-    } else {
-      setSequence(prev => ({id: prev.id + 1, base: '', moves: tokenizeMoves(setupMovesText), autoPlay: true}));
-    }
-  };
-
   return (
     <PracticeActiveView
       caseNo={caseNo}
@@ -378,6 +405,7 @@ export function PracticePage({
       onStopTiming={(ms, sp) => {
         setElapsedMs(ms);
         setSplitVal(sp ?? null);
+        playFeedbackCue('timer_stop', {sound: state.soundFeedback, haptic: state.hapticFeedback});
       }}
       onResetTiming={() => {
         setElapsedMs(null);
@@ -396,11 +424,11 @@ export function PracticePage({
       slotBadges={slotBadges}
       gradeFlash={gradeFlash}
       onPause={onPause}
-      onPlayOrLoadSetup={playOrLoadSetup}
+      onPlayOrLoadSetup={() => playOrLoadSetup(setupMovesText)}
       onStepBack={stepBack}
-      onStepForward={stepForward}
+      onStepForward={() => stepForward(setupMovesText)}
       onNextSpeed={nextSpeed}
-      onReplaySequence={replaySequence}
+      onReplaySequence={() => replaySequence(setupMovesText)}
       onCopyText={onCopyText}
       onVisitSlot={onVisitSlot}
       onStepSlot={onStepSlot}
@@ -421,6 +449,10 @@ export function PracticePage({
       onPlayingChange={setPlaying}
       onKeyboardStep={dir => setStepRequest({id: Date.now() + Math.random(), dir})}
       onKeyboardTogglePlay={() => setToggleSignal(v => v + 1)}
+      onOpenShortcuts={onOpenShortcuts}
+      strictBlind={!!state.practice.strictBlind}
+      solutionLock={!!state.practice.solutionLock}
+      onUnlockSolutionLock={() => onToggleSolutionLock(false)}
     />
   );
 }

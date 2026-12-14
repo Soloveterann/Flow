@@ -4,8 +4,11 @@ import {isValidNotation} from './domain/cube';
 import {useAppState} from './state/useAppState';
 import type {DialogConfig, SlotName, ToastState} from './types';
 import {ConfirmPromptDialog, ToastBanner} from './components/FeedbackUI';
+import {MilestoneModal} from './components/MilestoneModal';
 import {Header, MobileNav} from './components/Navigation';
+import {OnboardingOverlay} from './components/OnboardingOverlay';
 import {PwaOverlays} from './components/PwaOverlays';
+import {ShortcutsDialog} from './components/ShortcutsDialog';
 import {ThemeBackdrop} from './components/ThemeBackdrop';
 import {ThemeSheetOverlay} from './components/ThemeSheetOverlay';
 import {CaseDetailPage} from './pages/CaseDetailPage';
@@ -18,10 +21,18 @@ import {PracticePage} from './pages/PracticePage';
 import {ProgressPage} from './pages/ProgressPage';
 import {SettingsPage} from './pages/SettingsPage';
 
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
 export function App() {
   const {
     state,
     setState,
+    pendingMilestone,
+    dismissMilestone,
     navigate,
     setLearnTab,
     openCaseDetail,
@@ -51,9 +62,19 @@ export function App() {
     setGlassLevel,
     setCrossColor,
     setMaskingMode,
+    setDailyGoal,
+    completeOnboarding,
+    reopenOnboarding,
+    setSoundFeedback,
+    setHapticFeedback,
+    setStrictBlind,
+    setSolutionLock,
+    recordRecognitionAttempt,
+    importBackupState,
   } = useAppState();
 
   const [dialog, setDialog] = useState<DialogConfig | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -64,6 +85,17 @@ export function App() {
       setToast(null);
     }, 2800);
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key !== '?' || ev.ctrlKey || ev.metaKey || ev.altKey || isEditableElement(ev.target)) return;
+      if (!state.onboardingCompleted) return;
+      ev.preventDefault();
+      setShortcutsOpen(prev => !prev);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [state.onboardingCompleted]);
 
   const handleCopyText = useCallback(
     async (text: string) => {
@@ -192,6 +224,7 @@ export function App() {
         onSelectColorMode={setColorMode}
         onToggleColorMode={toggleColorMode}
         onChangeGlassLevel={setGlassLevel}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
       />
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-20 md:pb-14">
@@ -207,6 +240,7 @@ export function App() {
               }}
               onQuickStart={() => startPracticeSession('random')}
               onReview={cases => startPracticeSession('selected', cases)}
+              onChangeDailyGoal={setDailyGoal}
             />
           )}
 
@@ -310,9 +344,13 @@ export function App() {
               onToggleRandomAuf={enabled =>
                 setState(prev => ({...prev, practice: {...prev.practice, randomAuf: enabled}}))
               }
+              onToggleStrictBlind={setStrictBlind}
+              onToggleSolutionLock={setSolutionLock}
+              onRecordRecognition={recordRecognitionAttempt}
               onChangeMasking={setMaskingMode}
               onChangeCrossColor={setCrossColor}
               onCopyText={handleCopyText}
+              onOpenShortcuts={() => setShortcutsOpen(true)}
             />
           )}
 
@@ -336,6 +374,7 @@ export function App() {
               onPracticeCases={cases => startPracticeSession('selected', cases)}
               onPracticeSlot={s => startPracticeSession('all', undefined, [s])}
               onOpenLookahead={() => navigate('practice')}
+              onToast={showToast}
             />
           )}
 
@@ -349,12 +388,22 @@ export function App() {
               onToggleRandomAuf={enabled =>
                 setState(prev => ({...prev, practice: {...prev.practice, randomAuf: enabled}}))
               }
+              onToggleStrictBlind={setStrictBlind}
+              onToggleSolutionLock={setSolutionLock}
               onChangeTheme={setTheme}
               onChangeColorMode={setColorMode}
               onChangeGlassLevel={setGlassLevel}
               onChangeCrossColor={setCrossColor}
               onChangeMasking={setMaskingMode}
+              onChangeDailyGoal={setDailyGoal}
+              onToggleSound={setSoundFeedback}
+              onToggleHaptic={setHapticFeedback}
+              onImportBackup={importBackupState}
+              onOpenShortcuts={() => setShortcutsOpen(true)}
+              onReopenOnboarding={reopenOnboarding}
               onResetJourney={handleResetJourney}
+              onConfirmDialog={setDialog}
+              onToast={showToast}
             />
           )}
         </div>
@@ -369,6 +418,25 @@ export function App() {
         onSelectTheme={setTheme}
         onSelectColorMode={setColorMode}
         onChangeGlassLevel={setGlassLevel}
+      />
+      <OnboardingOverlay
+        open={!state.onboardingCompleted}
+        crossColor={state.crossColor}
+        theme={state.theme}
+        colorMode={state.colorMode}
+        dailyGoal={state.dailyGoal}
+        onChangeCrossColor={setCrossColor}
+        onChangeTheme={setTheme}
+        onChangeColorMode={setColorMode}
+        onChangeDailyGoal={setDailyGoal}
+        onSkip={completeOnboarding}
+        onFinish={completeOnboarding}
+      />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <MilestoneModal
+        milestone={pendingMilestone}
+        onDismiss={dismissMilestone}
+        onViewProgress={() => navigate('progress')}
       />
       <ConfirmPromptDialog dialog={dialog} onClose={() => setDialog(null)} />
       <ToastBanner toast={toast} />

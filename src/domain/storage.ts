@@ -1,5 +1,8 @@
 import {clampGlassLevel, resolveThemeAndMode} from '../data/themes';
-import type {AppState} from '../types';
+import type {AppState, MilestoneId} from '../types';
+import {clampDailyGoal, DEFAULT_DAILY_GOAL} from './activity';
+import {getDefaultRecognitionStats, normalizeRecognitionStats} from './flashcard';
+import {normalizeSrsMap} from './srs';
 
 export const STORAGE_KEYS = {
   STATE: 'f2lTrainerState',
@@ -45,6 +48,8 @@ export function getDefaultState(): AppState {
       paceEnabled: false,
       paceBpm: 90,
       randomAuf: false,
+      strictBlind: false,
+      solutionLock: false,
       startedAt: null,
       attemptStarted: null,
       assisted: false,
@@ -56,6 +61,13 @@ export function getDefaultState(): AppState {
       pick: [],
     },
     history: [],
+    srs: {},
+    recognitionStats: getDefaultRecognitionStats(),
+    dailyGoal: DEFAULT_DAILY_GOAL,
+    onboardingCompleted: false,
+    milestonesSeen: [],
+    soundFeedback: true,
+    hapticFeedback: true,
     attempts: 0,
     correct: 0,
     incorrect: 0,
@@ -70,6 +82,13 @@ export function getDefaultState(): AppState {
   };
 }
 
+const VALID_MILESTONES: MilestoneId[] = [
+  'first_mastered',
+  'streak_7',
+  'all_41_learned',
+  'all_164_mastered',
+];
+
 export function normalizeState(raw: unknown): AppState {
   const defaults = getDefaultState();
   if (!raw || typeof raw !== 'object') return defaults;
@@ -82,6 +101,13 @@ export function normalizeState(raw: unknown): AppState {
   const rawBpm = rawPractice.paceBpm;
   const paceBpm =
     typeof rawBpm === 'number' && Number.isFinite(rawBpm) ? Math.max(1, Math.min(999, Math.round(rawBpm))) : 90;
+
+  const onboardingCompleted =
+    typeof input.onboardingCompleted === 'boolean' ? input.onboardingCompleted : true;
+
+  const milestonesSeen = Array.isArray(input.milestonesSeen)
+    ? input.milestonesSeen.filter((m): m is MilestoneId => VALID_MILESTONES.includes(m as MilestoneId))
+    : [];
 
   return {
     ...defaults,
@@ -104,11 +130,20 @@ export function normalizeState(raw: unknown): AppState {
       paceEnabled: !!rawPractice.paceEnabled,
       paceBpm,
       randomAuf: !!rawPractice.randomAuf,
+      strictBlind: !!rawPractice.strictBlind,
+      solutionLock: !!rawPractice.solutionLock,
       streaks: rawPractice.streaks || {},
       mastered: rawPractice.mastered || {},
       pick: Array.isArray(rawPractice.pick) ? rawPractice.pick : [],
     },
     history: Array.isArray(input.history) ? input.history : [],
+    srs: normalizeSrsMap(input.srs),
+    recognitionStats: normalizeRecognitionStats(input.recognitionStats),
+    dailyGoal: clampDailyGoal(input.dailyGoal),
+    onboardingCompleted,
+    milestonesSeen,
+    soundFeedback: typeof input.soundFeedback === 'boolean' ? input.soundFeedback : true,
+    hapticFeedback: typeof input.hapticFeedback === 'boolean' ? input.hapticFeedback : true,
     elapsed: Array.isArray(input.elapsed) ? input.elapsed : [],
     theme: resolved.theme,
     colorMode: resolved.colorMode,
@@ -134,6 +169,8 @@ export function loadInitialState(): AppState {
       ...normalized,
       page: 'home',
       learnDetail: false,
+      onboardingCompleted:
+        typeof seed.state.onboardingCompleted === 'boolean' ? seed.state.onboardingCompleted : true,
       practice: {
         ...normalized.practice,
         assisted: false,
